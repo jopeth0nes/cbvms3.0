@@ -1,0 +1,12 @@
+[
+  {
+    "device_type" : "AVCaptureDeviceTypeBuiltInWideAngleCamera",
+    "index" : 0,
+    "name" : "MacBook Air Camera"
+  },
+  {
+    "device_type" : "AVCaptureDeviceTypeExternal",
+    "index" : 1,
+    "name" : "Web Camera"
+  }
+]

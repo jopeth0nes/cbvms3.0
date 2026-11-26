@@ -75,7 +75,9 @@ class LiveModelSafetyTests(unittest.TestCase):
     def test_person_detection_and_pose_never_overlap_shared_model_calls(self):
         detector = PersonDetector()
         predict = _ConcurrentCalls([])
-        detector._model = SimpleNamespace(predict=predict)
+        # The body path now verifies placement; model doubles must implement it.
+        detector._model = SimpleNamespace(predict=predict, to=lambda device: None,
+            model=SimpleNamespace(parameters=lambda: iter([SimpleNamespace(device='cpu')])))
         detector._pose_model = SimpleNamespace(predict=predict)
         self.run_concurrently([
             lambda: detector.detect_persons(self.frame),

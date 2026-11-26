@@ -22,6 +22,7 @@ class DashboardSidebarTests(unittest.TestCase):
                     app._on_nav_select = Mock()
                     app._logout = Mock()
                     CBVMSDashboard._build_left_sidebar(app)
+                    self.assertNotIn('attendance', app._nav_buttons)
                     app.update()
 
                     def descendants(widget):

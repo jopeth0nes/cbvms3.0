@@ -168,6 +168,8 @@ class LiveConfig:
     association_margin: float = .10
     uniform_min_confidence: float = .60
     violation_min_confidence: float = .75
+    uniform_grace_seconds: float = 1.5
+    uniform_max_sample_gap: float = 1.0
 
     def __post_init__(self):
         counts = (self.identity_frames, self.uniform_confirm_frames,
@@ -176,6 +178,9 @@ class LiveConfig:
             raise ValueError("Evidence counts must be positive and fit within the window")
         if min(self.evidence_ttl, self.identity_ttl, self.track_ttl, self.max_result_age) <= 0:
             raise ValueError("Expiry intervals must be positive")
+        if (not math.isfinite(self.uniform_grace_seconds) or self.uniform_grace_seconds < 0
+                or not math.isfinite(self.uniform_max_sample_gap) or self.uniform_max_sample_gap <= 0):
+            raise ValueError("Uniform grace must be nonnegative and sample gap must be positive")
 
 
 class UniformAssessment(Enum):
@@ -247,10 +252,12 @@ class _Track:
     uniform: deque = field(default_factory=deque)
     earrings: deque = field(default_factory=deque)
     stable_uniform: str | None = None
+    uniform_pending_since: float | None = None
 
     def clear_uniform(self):
         self.uniform.clear()
         self.stable_uniform = None
+        self.uniform_pending_since = None
         self.body_signature = None
         self.association_token = None
 
@@ -483,15 +490,31 @@ class LiveState:
                 raw_conf = 0.
             threshold = cfg.violation_min_confidence if raw_label == "wrong_uniform" else cfg.uniform_min_confidence
             if raw_label in ("correct_uniform", "wrong_uniform") and math.isfinite(raw_conf) and threshold <= raw_conf <= 1.:
+                # Opposing evidence or an unobserved interval breaks the sequence.
+                # A single clear frame stops a candidate; compliance still needs
+                # its own repeated confirmation. Never pool alternating verdicts.
+                if (not track.uniform or track.uniform[-1][2] != raw_label
+                        or context.captured_at - track.uniform[-1][0] > cfg.uniform_max_sample_gap):
+                    track.uniform.clear()
+                    track.stable_uniform = None
+                    track.uniform_pending_since = None
                 track.uniform.append((context.captured_at, context.frame_id, raw_label, raw_conf))
             else:
                 # A classifier abstention has no verdict and must never read as OK.
+                track.clear_uniform()
                 state = UNIFORM_NOT_ASSESSED
                 reason = "Uniform result is unavailable or inconclusive"
             wrong = [e for e in track.uniform if e[2] == "wrong_uniform"]
             correct = [e for e in track.uniform if e[2] == "correct_uniform"]
+            if len(wrong) < cfg.uniform_confirm_frames:
+                track.uniform_pending_since = None
             if len(wrong) >= cfg.uniform_confirm_frames and raw_label == "wrong_uniform":
-                track.stable_uniform = "wrong_uniform"
+                if track.uniform_pending_since is None:
+                    track.uniform_pending_since = context.captured_at
+                if context.captured_at - track.uniform_pending_since >= cfg.uniform_grace_seconds:
+                    track.stable_uniform = "wrong_uniform"
+                else:
+                    reason = "Verifying uniform; waiting for a sustained clear result"
             elif len(correct) >= cfg.uniform_clear_frames and raw_label == "correct_uniform":
                 track.stable_uniform = "correct_uniform"
             elif ((track.stable_uniform == "wrong_uniform" and len(wrong) < cfg.uniform_confirm_frames)

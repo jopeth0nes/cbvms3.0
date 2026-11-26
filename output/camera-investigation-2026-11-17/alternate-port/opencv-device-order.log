@@ -1,0 +1,17 @@
+/private/tmp/cbvms-opencv-camera-order.swift:4:32: warning: 'devices(for:)' was deprecated in macOS 10.15: Use AVCaptureDeviceDiscoverySession instead. [#DeprecatedDeclaration]
+ 2 | import AVFoundation
+ 3 | import Foundation
+ 4 | let devices = (AVCaptureDevice.devices(for: .video) + AVCaptureDevice.devices(for: .muxed)).sorted {
+   |                                `- warning: 'devices(for:)' was deprecated in macOS 10.15: Use AVCaptureDeviceDiscoverySession instead. [#DeprecatedDeclaration]
+ 5 |     $0.uniqueID.compare($1.uniqueID) == .orderedAscending
+ 6 | }
+
+/private/tmp/cbvms-opencv-camera-order.swift:4:71: warning: 'devices(for:)' was deprecated in macOS 10.15: Use AVCaptureDeviceDiscoverySession instead. [#DeprecatedDeclaration]
+ 2 | import AVFoundation
+ 3 | import Foundation
+ 4 | let devices = (AVCaptureDevice.devices(for: .video) + AVCaptureDevice.devices(for: .muxed)).sorted {
+   |                                                                       `- warning: 'devices(for:)' was deprecated in macOS 10.15: Use AVCaptureDeviceDiscoverySession instead. [#DeprecatedDeclaration]
+ 5 |     $0.uniqueID.compare($1.uniqueID) == .orderedAscending
+ 6 | }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>

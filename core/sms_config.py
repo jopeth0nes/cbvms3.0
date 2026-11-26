@@ -1,10 +1,19 @@
-"""Windows-user-bound IPROG secret storage using DPAPI, with environment override."""
+"""IPROG secret storage in macOS Keychain or Windows DPAPI, with environment override."""
 import ctypes
 from ctypes import wintypes
 import os
+import sys
 from pathlib import Path
 
 TOKEN_PATH = Path(__file__).resolve().parents[1] / 'data' / 'iprog-token.dpapi'
+KEYCHAIN_SERVICE = 'CBVMS IPROG SMS'
+KEYCHAIN_ACCOUNT = 'api-token'
+
+
+def _mac_keyring():
+    # Select the OS backend explicitly; never fall back to a plaintext backend.
+    from keyring.backends.macOS import Keyring
+    return Keyring()
 
 
 def _crypt(data, *, protect):
@@ -39,6 +48,12 @@ def save_token(token):
     token = token.strip()
     if not 16 <= len(token) <= 256 or any(ord(c)<33 or ord(c)>126 for c in token):
         raise ValueError('Enter a valid IPROG API token.')
+    if sys.platform == 'darwin':
+        try:
+            _mac_keyring().set_password(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, token)
+        except Exception:
+            raise RuntimeError('Could not save the SMS token in macOS Keychain.') from None
+        return
     encrypted = _crypt(token.encode('utf-8'),protect=True)
     TOKEN_PATH.parent.mkdir(parents=True,exist_ok=True)
     temporary = TOKEN_PATH.with_suffix('.tmp')
@@ -50,6 +65,11 @@ def get_token():
     token = os.environ.get('IPROG_API_TOKEN','').strip()
     if token:
         return token
+    if sys.platform == 'darwin':
+        try:
+            return (_mac_keyring().get_password(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT) or '').strip()
+        except Exception:
+            return ''
     try:
         if TOKEN_PATH.stat().st_size > 65536:
             return ''

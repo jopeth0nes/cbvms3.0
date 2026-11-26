@@ -1,0 +1,450 @@
+{
+  "kind": "public repeated still; same-image temporary identity; NOT walking or independent accuracy",
+  "outcomes": {
+    "legacy": {
+      "observations": [
+        {
+          "seconds": 0.1499294579261914,
+          "states": [
+            "Identifying"
+          ],
+          "reliable": false,
+          "assessed": false,
+          "reasons": [
+            "Confirming identity across fresh frames"
+          ]
+        },
+        {
+          "seconds": 0.7339055000338703,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.3205637079663575,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.8888033329276368,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.7255396660184488,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.310583290993236,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.86711487499997,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        }
+      ],
+      "first_identity_seconds": 0.7339055000338703,
+      "first_uniform_seconds": null,
+      "worker_error": ""
+    },
+    "adaptive": {
+      "observations": [
+        {
+          "seconds": 0.18484233401250094,
+          "states": [
+            "Identifying"
+          ],
+          "reliable": false,
+          "assessed": false,
+          "reasons": [
+            "Confirming identity across fresh frames"
+          ]
+        },
+        {
+          "seconds": 0.46548904199153185,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 0.6962563750566915,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.0528174589853734,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.4102888749912381,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.7680524589959532,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.117543875006959,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.477943666977808,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.847940667066723,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.197831792058423,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.563448667060584,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.917948374990374,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        }
+      ],
+      "first_identity_seconds": 0.46548904199153185,
+      "first_uniform_seconds": null,
+      "worker_error": ""
+    }
+  },
+  "business_writes": 0,
+  "images_saved": 0,
+  "embeddings_saved": 0,
+  "timings": {
+    "lock_detector": {
+      "count": 134,
+      "retained": 134,
+      "p50_ms": 0.0,
+      "p95_ms": 0.001,
+      "p99_ms": 0.001
+    },
+    "lock_recognition": {
+      "count": 22,
+      "retained": 22,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "p99_ms": 0.0
+    },
+    "face_load": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 841.508,
+      "p95_ms": 841.508,
+      "p99_ms": 841.508
+    },
+    "recognition_load": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 945.069,
+      "p95_ms": 945.069,
+      "p99_ms": 945.069
+    },
+    "face_warm": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 118.538,
+      "p95_ms": 118.538,
+      "p99_ms": 118.538
+    },
+    "lock_person": {
+      "count": 133,
+      "retained": 133,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "p99_ms": 0.0
+    },
+    "recognition_warm": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 68.624,
+      "p95_ms": 68.624,
+      "p99_ms": 68.624
+    },
+    "lock_trainer": {
+      "count": 41,
+      "retained": 41,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "p99_ms": 0.001
+    },
+    "body_load": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 152.961,
+      "p95_ms": 152.961,
+      "p99_ms": 152.961
+    },
+    "uniform_load": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 519.218,
+      "p95_ms": 519.218,
+      "p99_ms": 519.218
+    },
+    "uniform_preprocessing": {
+      "count": 20,
+      "retained": 20,
+      "p50_ms": 0.068,
+      "p95_ms": 0.091,
+      "p99_ms": 0.173
+    },
+    "uniform_inference": {
+      "count": 20,
+      "retained": 20,
+      "p50_ms": 5.554,
+      "p95_ms": 13.223,
+      "p99_ms": 18.377
+    },
+    "body_inference": {
+      "count": 66,
+      "retained": 66,
+      "p50_ms": 38.321,
+      "p95_ms": 54.826,
+      "p99_ms": 272.483
+    },
+    "face_inference": {
+      "count": 66,
+      "retained": 66,
+      "p50_ms": 39.744,
+      "p95_ms": 61.092,
+      "p99_ms": 96.055
+    },
+    "face_alignment": {
+      "count": 20,
+      "retained": 20,
+      "p50_ms": 0.242,
+      "p95_ms": 2.884,
+      "p99_ms": 42.374
+    },
+    "face_embedding": {
+      "count": 20,
+      "retained": 20,
+      "p50_ms": 73.873,
+      "p95_ms": 101.42,
+      "p99_ms": 126.232
+    },
+    "recognition_inference": {
+      "count": 20,
+      "retained": 20,
+      "p50_ms": 74.673,
+      "p95_ms": 121.54,
+      "p99_ms": 130.564
+    },
+    "frame_copy": {
+      "count": 65,
+      "retained": 65,
+      "p50_ms": 0.037,
+      "p95_ms": 0.054,
+      "p99_ms": 0.098
+    },
+    "first_face": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 1938.31,
+      "p95_ms": 1938.31,
+      "p99_ms": 1938.31
+    },
+    "first_torso": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 1971.41,
+      "p95_ms": 1971.41,
+      "p99_ms": 1971.41
+    },
+    "tracking": {
+      "count": 65,
+      "retained": 65,
+      "p50_ms": 78.919,
+      "p95_ms": 106.141,
+      "p99_ms": 208.982
+    },
+    "queue_assessment": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 0.027,
+      "p95_ms": 0.051,
+      "p99_ms": 0.053
+    },
+    "gallery_matching": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 0.041,
+      "p95_ms": 0.076,
+      "p99_ms": 0.099
+    },
+    "recognition": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 74.394,
+      "p95_ms": 103.495,
+      "p99_ms": 127.15
+    },
+    "database_read": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 0.006,
+      "p95_ms": 0.01,
+      "p99_ms": 0.013
+    },
+    "body": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "p99_ms": 0.001
+    },
+    "uniform": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 5.948,
+      "p95_ms": 8.896,
+      "p99_ms": 19.17
+    },
+    "confirmation": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 0.076,
+      "p95_ms": 0.138,
+      "p99_ms": 0.158
+    },
+    "first_uniform_assessment": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 2049.036,
+      "p95_ms": 2049.036,
+      "p99_ms": 2049.036
+    },
+    "capture_to_assessment": {
+      "count": 19,
+      "retained": 19,
+      "p50_ms": 157.341,
+      "p95_ms": 200.157,
+      "p99_ms": 236.863
+    },
+    "first_stable_identity": {
+      "count": 1,
+      "retained": 1,
+      "p50_ms": 2633.013,
+      "p95_ms": 2633.013,
+      "p99_ms": 2633.013
+    }
+  }
+}

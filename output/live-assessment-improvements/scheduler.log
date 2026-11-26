@@ -1,0 +1,13 @@
+test_250ms_unresolved_then_500ms_confirmed_without_reusing_evidence (tests.test_assessment_schedule.AssessmentScheduleTests.test_250ms_unresolved_then_500ms_confirmed_without_reusing_evidence) ... ok
+test_actual_pipeline_keeps_four_fresh_observation_requirement (tests.test_assessment_schedule.AssessmentScheduleTests.test_actual_pipeline_keeps_four_fresh_observation_requirement) ... ok
+test_busy_worker_keeps_only_freshest_original_owned_frame (tests.test_assessment_schedule.AssessmentScheduleTests.test_busy_worker_keeps_only_freshest_original_owned_frame) ... ok
+test_camera_or_session_change_resets_cadence (tests.test_assessment_schedule.AssessmentScheduleTests.test_camera_or_session_change_resets_cadence) ... ok
+test_dashboard_uses_capacity_aware_route_without_tk (tests.test_assessment_schedule.AssessmentScheduleTests.test_dashboard_uses_capacity_aware_route_without_tk) ... ok
+test_fps_status_distinguishes_settings_and_delivery (tests.test_assessment_schedule.AssessmentScheduleTests.test_fps_status_distinguishes_settings_and_delivery) ... ok
+test_real_worker_refuses_duplicate_launch_when_busy_and_notifies_result_once (tests.test_assessment_schedule.AssessmentScheduleTests.test_real_worker_refuses_duplicate_launch_when_busy_and_notifies_result_once) ... ok
+test_stale_cancelled_duplicate_and_reset_do_not_dispatch (tests.test_assessment_schedule.AssessmentScheduleTests.test_stale_cancelled_duplicate_and_reset_do_not_dispatch) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.058s
+
+OK

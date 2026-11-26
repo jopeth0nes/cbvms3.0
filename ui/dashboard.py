@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 from io import BytesIO
 
+from core.assessment_schedule import AssessmentSchedule
 from core.camera import CAMERA_DEVICE_LOCK, CameraCapture, usb_camera_label
 from core.discipline import local_calendar_day_utc_bounds
 from core.notifier import Notifier
@@ -82,6 +83,15 @@ from ui.components import (
     show_toast,
     MirrorController,
 )
+
+def capture_status_text(metrics):
+    """Delivered rate is distinct from requested/backend-reported settings."""
+    def rate(key):
+        value = metrics.get(key) if isinstance(metrics, dict) else None
+        return f'{value:.1f}' if isinstance(value, (int, float)) and np.isfinite(value) else '—'
+    return (f"Capture {rate('capture_fps')} FPS · Requested {rate('requested_fps')} · "
+            f"Reported {rate('negotiated_fps')}")
+
 
 FEED_FPS = 30
 MAX_ALERTS = 50
@@ -221,6 +231,8 @@ class CBVMSDashboard(WorkspaceWindow):
         self._monitor_render_key = None
         self._monitor_card_key = None
         self._monitor_offer_time = 0.0
+        self._assessment_schedule = (AssessmentSchedule() if
+            os.environ.get('CBVMS_ASSESSMENT_POLICY', 'adaptive') == 'adaptive' else None)
         self._preview_times = deque(maxlen=120)
         self._analysis_times = deque(maxlen=30)
         self._tracking_times = deque(maxlen=30)
@@ -264,7 +276,7 @@ class CBVMSDashboard(WorkspaceWindow):
         self._candidate_router = (ClearFrameRouter(fresh_selection=True,ttl=self._uniform_observation.config.frame_ttl)
             if self._uniform_observation is not None else
             ClearFrameRouter() if (CLEAR_FRAME_SELECTION or PRIORITIZED_ASSESSMENT) else None)
-        if self._candidate_router is not None:
+        if self._candidate_router is not None or self._assessment_schedule is not None:
             self._gallery_listener = self._on_gallery_revision
             self._recognizer.add_gallery_listener(self._gallery_listener)
         event("assessment_mode", observation_only=self._observation_only,
@@ -276,6 +288,9 @@ class CBVMSDashboard(WorkspaceWindow):
             observation_only=self._observation_only)
         if self._candidate_router is not None and self._observation_only:
             self._live_worker.on_idle = self._dispatch_assessment_candidate
+        elif self._assessment_schedule is not None:
+            self._live_worker.on_idle = self._dispatch_fresh_assessment
+            self._live_worker.on_result = self._assessment_schedule.completed
         self._tracking_worker = LiveWorker(FaceTrackingProcessor(
             self._recognizer, self._person_detector, self._readiness, self._on_localized))
         self._tracking_worker.start()
@@ -322,7 +337,7 @@ class CBVMSDashboard(WorkspaceWindow):
         self._schedule_feed_update()
         self.after_idle(self._refresh_activity_sightings)
         self.after(80, self._deferred_start_camera)   # start the camera ASAP after the UI maps
-        self.after(16, self.reveal_when_ready)
+        self.after(16, lambda: self.reveal_when_ready(fullscreen=True))
 
     # ------------------------------------------------------------------
     # UI construction
@@ -417,7 +432,6 @@ class CBVMSDashboard(WorkspaceWindow):
             ("live",       "📹  Live Monitor"),
             ("enrollment", "👤  Student Management"),
             ("recycle_bin", "Recycle Bin"),
-            ("attendance", "Attendance"),
             ("unknown", "Unknown Sightings"),
             ("suspensions", "⏸  Suspensions"),
             ("violation_history", "📋  Violation History"),
@@ -586,7 +600,6 @@ class CBVMSDashboard(WorkspaceWindow):
         # Build secondary pages only when first opened, then reuse them.
         self._panel_factories = {
             "unknown": ("_unknown_panel", lambda: AttendancePanel(self._view_host, database=self._database, username=self.username, unknown=True)),
-            "attendance": ("_attendance_panel", lambda: AttendancePanel(self._view_host, database=self._database, username=self.username)),
             "reports": ("_reports_panel", lambda: ReportsPanel(self._view_host, database=self._database)),
             "enrollment": ("_enrollment_panel", lambda: EnrollmentPanel(
             self._view_host,
@@ -757,9 +770,6 @@ class CBVMSDashboard(WorkspaceWindow):
         if event_type == 'unknown':
             self._pending_unknown_event_id = int(event_id)
             self._on_nav_select('unknown')
-        elif event_type == 'attendance':
-            self._pending_attendance_event_id = int(event_id)
-            self._on_nav_select('attendance')
         elif event_type == 'violation':
             self._pending_violation_event_id = int(event_id)
             self._on_nav_select('violations')
@@ -836,6 +846,9 @@ class CBVMSDashboard(WorkspaceWindow):
         self._refresh_activity_sightings()
 
     def _on_nav_select(self, key: str) -> None:
+        # Attendance is hidden for both staff roles, including stale deep links.
+        if key == "attendance":
+            return
         if key in {"training", "accounts", "recycle_bin"} and not self._is_superadmin:
             return
         if key != 'live' and (key in self._views or key in self._panel_factories):
@@ -862,8 +875,6 @@ class CBVMSDashboard(WorkspaceWindow):
         panel = self._views[key]
         if isinstance(panel, AttendancePanel):
             panel.bind("<<SightingsModeChanged>>", lambda e: self._sightings_layout(e.widget.view.get() == "Unknown / Unrecognized") if e.widget.winfo_ismapped() else None)
-        elif key == "records":
-            panel._attendance_frame.bind("<<SightingsModeChanged>>", lambda e: self._sightings_layout(e.widget.view.get() == "Unknown / Unrecognized") if e.widget.winfo_ismapped() else None)
         previous_nav = self._active_nav
         self._activity_generation += 1
         if self._activity_refresh_job is not None:
@@ -924,7 +935,6 @@ class CBVMSDashboard(WorkspaceWindow):
 
         titles = {
             "unknown": "Unknown Sightings",
-            "attendance": "Attendance — Campus Sightings",
             "reports":    "Reports",
             "live":       "Live Monitor",
             "enrollment": "Student Management",
@@ -985,12 +995,6 @@ class CBVMSDashboard(WorkspaceWindow):
                     self._unknown_panel.refresh()
                 else:
                     self._unknown_panel.refresh()
-            if key == "attendance":
-                if getattr(self, "_pending_attendance_event_id", None) is not None:
-                    self._attendance_panel.open_exact_event(self._pending_attendance_event_id)
-                    self._pending_attendance_event_id = None
-                else:
-                    self._attendance_panel.refresh()
             if key == "reports":
                 self._reports_panel.refresh()
             if key == "records" and self._records_panel is not None:
@@ -1547,6 +1551,8 @@ class CBVMSDashboard(WorkspaceWindow):
 
     def _on_localized(self, result):
         """Tracking worker submits its original pixels, landmarks and ownership token."""
+        if getattr(self, '_closed', None) is not None and self._closed.is_set():
+            return
         candidate = getattr(self,'_uniform_observation',None)
         if (candidate is not None and result.task.valid()
                 and result.task.context.generation == self._monitor_generation
@@ -1559,7 +1565,7 @@ class CBVMSDashboard(WorkspaceWindow):
                 or result.task.context.generation != self._monitor_generation
                 or result.task.camera_generation != self._camera_generation
                 or (result.task.context.captured_at-self._monitor_offer_time < REID_MIN_GAP_SECS
-                    and not candidate_observation_route)):
+                    and not candidate_observation_route and getattr(self, '_assessment_schedule', None) is None)):
             return
         if getattr(self, "_observation_only", False):
             if getattr(self, "_candidate_router", None) is not None:
@@ -1572,8 +1578,19 @@ class CBVMSDashboard(WorkspaceWindow):
                 task = result.task.for_observation_only(result.observations)
         else:
             task = result.task.with_observations(result.observations)
-        self._live_worker.offer(task)
+        schedule = getattr(self, '_assessment_schedule', None)
+        if schedule is not None:
+            schedule.observe(result, observation_only=getattr(self, '_observation_only', False))
+            schedule.dispatch(self._live_worker)
+        else:
+            self._live_worker.offer(task)
         self._monitor_offer_time = result.task.context.captured_at
+
+    def _dispatch_fresh_assessment(self):
+        # Worker callback: Python state only; no Tk reads or writes.
+        schedule = getattr(self, '_assessment_schedule', None)
+        if schedule is not None:
+            schedule.dispatch(self._live_worker)
 
     def _dispatch_assessment_candidate(self):
         """Dispatch only to the idle worker; called by tracking/worker threads."""
@@ -1592,7 +1609,10 @@ class CBVMSDashboard(WorkspaceWindow):
             router.complete(candidate.ticket_id, None, "worker_rejected")
 
     def _on_gallery_revision(self, _revision):
-        """Cancel only queued/in-flight candidate evidence when enrollment reloads."""
+        """Reset pending cadence and observation evidence on enrollment reload."""
+        schedule = getattr(self, '_assessment_schedule', None)
+        if schedule is not None:
+            schedule.reset()
         router = getattr(self, "_candidate_router", None)
         if router is not None:
             router.reset()
@@ -1607,6 +1627,9 @@ class CBVMSDashboard(WorkspaceWindow):
             and self._camera_state == 'STREAMING') else None
 
     def _invalidate_monitor(self):
+        schedule = getattr(self, '_assessment_schedule', None)
+        if schedule is not None:
+            schedule.reset()
         PERF.start_monitor()
         notifier = getattr(self, "_notifier", None)
         if notifier is not None:
@@ -1876,7 +1899,10 @@ class CBVMSDashboard(WorkspaceWindow):
                         self._monitor_status_text = status_text
             if started-self._metrics_time >= 1:
                 self._metrics_time = started
-                self._status_fps.configure(text=f"Preview {self._measured_rate(self._preview_times, started):.1f} FPS · "
+                camera = self._camera
+                capture_metrics = getattr(camera, 'get_capture_metrics', None)
+                metrics = capture_metrics() if callable(capture_metrics) else {}
+                self._status_fps.configure(text=capture_status_text(metrics) + '\n' + f"Preview {self._measured_rate(self._preview_times, started):.1f} FPS · "
                                           f"Tracking {self._measured_rate(self._tracking_times, started):.1f}/s · "
                                           f"Analysis {self._measured_rate(self._analysis_times, started):.1f}/s")
                 if PERF.enabled and started-getattr(self, "_performance_report_at", 0.) >= 5.:
@@ -1951,6 +1977,9 @@ class CBVMSDashboard(WorkspaceWindow):
 
     def _on_close(self) -> None:
         self._closed.set()
+        schedule = getattr(self, '_assessment_schedule', None)
+        if schedule is not None:
+            schedule.reset()
         workspace = getattr(self, '_monitor_workspace', None)
         if workspace is not None:
             self._companion_done = workspace.close()

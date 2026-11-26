@@ -25,15 +25,15 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "cbvms-student-portal",
-      "database_id": "640d2258-ca44-45b3-b83a-5e1f0caec663",
+      "database_name": "cbvms-student-portal-local-20261120",
+      "database_id": "b3e37553-14c8-433d-b5d0-a8c6aa08ac1d",
       "migrations_dir": "../drizzle"
     }
   ],
   "r2_buckets": [
     {
       "binding": "BUCKET",
-      "bucket_name": "cbvms-student-evidence"
+      "bucket_name": "cbvms-student-evidence-local-20261120"
     }
   ]
 }

@@ -28,6 +28,11 @@ class RefreshingProvider(Provider):
         return super().query(sql,params)
 
 def run(config):
+    if config.get('enabled', True) is not True:
+        return {'status':'disabled','verified':0,'failed':0,'deferred':0}
+    transport = config.get('transport', 'provider')
+    if transport not in ('provider', 'registration', 'portal'):
+        raise ValueError('Unknown lifecycle dispatcher transport')
     path=Path(config['local_db']).resolve()
     if not path.is_file():raise ValueError('Configured campus database missing')
     # The desktop owns its additive schema upgrade; a service must not silently
@@ -36,6 +41,32 @@ def run(config):
         columns={r[1] for r in conn.execute('PRAGMA table_info(student_archive_operations)')}
     if 'lifecycle_version' not in columns:
         return {'status':'waiting_for_desktop_schema','verified':0,'failed':0,'deferred':0}
+    if transport in ('registration', 'portal'):
+        from core.registration_sync import load_config, run_once
+        connection = load_config()
+        if (not connection or connection['source_id'] != config.get('source_id')
+                or connection['origin'] != config.get('origin')):
+            raise ValueError('Registration dispatcher target mismatch')
+        if transport == 'portal':
+            from core.cloud_sync import CONFIG, CloudClient, sync_once
+            publication = json.loads(CONFIG.read_text())
+            if (publication.get('enabled') is not True
+                    or publication['source_id'] != config['source_id']
+                    or publication['origin'] != config['origin']
+                    or connection.get('record_sync') is not False):
+                raise ValueError('Portal publisher target mismatch')
+            with sqlite3.connect(path.as_uri()+'?mode=ro',uri=True) as conn:
+                identity = conn.execute('SELECT source_id,writer_id FROM campus_sync_identity WHERE singleton=1').fetchone()
+            if identity != (publication['source_id'], publication.get('writer_id')):
+                raise ValueError('Portal publisher local authority mismatch')
+        database=CBVMSDatabase(path)
+        run_once(database)
+        pending=database.list_pending_lifecycle_operations()
+        if transport == 'portal':
+            count = sync_once(database, CloudClient(publication))
+            return {'status':'retry_pending' if pending else 'ready',
+                    'pending':len(pending),'published_students':count}
+        return {'status':'retry_pending' if pending else 'ready','pending':len(pending)}
     bundle=json.loads(Path(config['import_bundle']).read_text())
     database=CBVMSDatabase(path)
     result=dispatch_pending(database,RefreshingProvider(config),bundle)

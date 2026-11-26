@@ -1,0 +1,9 @@
+[2026-11-15T07:13:37.360270Z] command=['/Users/jopethones/Documents/GitHub/cbvms3.0/.venv/bin/python', '-m', 'core.uniform_candidate_worker', '/private/var/folders/q9/8tgzldpx1dl7qg075j18g03w0000gn/T/tmp9u21iewz/candidates/de7607bb26fd47b28af0fb273a5b6d1b', '5', 'start'] pid_pending run_uuid=de7607bb26fd47b28af0fb273a5b6d1b
+[2026-11-15T07:13:37.371549Z] pid=12711 started_at=2026-11-15T07:13:37.371590Z run_uuid=de7607bb26fd47b28af0fb273a5b6d1b
+Matplotlib is building the font cache; this may take a moment.
+Creating new Ultralytics Settings v0.0.6 file ✅ 
+View Ultralytics Settings with 'yolo settings' or at '/private/var/folders/q9/8tgzldpx1dl7qg075j18g03w0000gn/T/tmp9u21iewz/candidates/.ultralytics/settings.json'
+Update Settings with 'yolo settings key=value', i.e. 'yolo settings runs_dir=path/to/dir'. For help see https://docs.ultralytics.com/quickstart/#ultralytics-settings.
+[2026-11-15T07:13:48.676842Z] command=['/Users/jopethones/Documents/GitHub/cbvms3.0/.venv/bin/python', '-m', 'core.uniform_candidate_worker', '/private/var/folders/q9/8tgzldpx1dl7qg075j18g03w0000gn/T/tmp9u21iewz/candidates/de7607bb26fd47b28af0fb273a5b6d1b', '5', 'resume'] pid_pending run_uuid=de7607bb26fd47b28af0fb273a5b6d1b
+[2026-11-15T07:13:48.682106Z] pid=12719 started_at=2026-11-15T07:13:48.682147Z run_uuid=de7607bb26fd47b28af0fb273a5b6d1b
+[2026-11-15T07:13:50.594371Z] run_uuid=de7607bb26fd47b28af0fb273a5b6d1b epoch=1 train_loss=0.87940355 validation_loss=None

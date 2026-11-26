@@ -24,7 +24,7 @@ class UnknownSightingsUITests(unittest.TestCase):
         self.panel.view.set('Unknown / Unrecognized');self.panel.page_size.set('25')
         self.panel.clear_filters();self.until(lambda:not self.panel.task.busy)
 
-    def test_unknown_paging_export_snapshot_and_shared_records(self):
+    def test_unknown_paging_export_snapshot_and_hidden_records_tab(self):
         self.seed();panel=self.panel
         self.assertEqual(panel.total,61);self.assertEqual(len(panel.rows),25)
         self.assertIn('61 matching encounters',panel.summary.cget('text'))
@@ -63,10 +63,9 @@ class UnknownSightingsUITests(unittest.TestCase):
         records=fixtures.RecordsPanel(self.root,database=self.db,username='superadmin')
         records.grid(row=0,column=0,sticky='nsew')
         records._switch_tab('attendance')
-        shared=records._attendance_frame
-        shared.view.set('Unknown / Unrecognized');shared.clear_filters()
-        self.until(lambda:not shared.task.busy)
-        self.assertEqual(shared.total,61)
+        self.assertNotIn('attendance', records._tab_btns)
+        self.assertEqual(records._tab_var.get(), 'violations')
+        self.assertFalse(hasattr(records, '_attendance_frame'))
         records.destroy()
 
     def test_automatic_selection_race_refresh_and_unreadable(self):

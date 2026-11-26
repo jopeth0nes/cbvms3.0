@@ -661,7 +661,14 @@ class CandidateService:
         waiter.start()
 
     def _wait_worker(self, run_id: str, process: subprocess.Popen) -> None:
-        process.wait()
+        code = process.wait()
+        run_dir = self._run_dir(run_id)
+        current = _read_json(run_dir / 'status.json')
+        if current.get('status') in {'preparing', 'running', 'cancel_requested'}:
+            outcome = 'failed' if code else 'interrupted'
+            self._status_write(run_dir, dict(status=outcome, stage=outcome,
+                message=f'Candidate worker exited with code {code} before persisting completion. Open training log for details.',
+                resumable=self._has_checkpoint(run_dir)))
         with self._handles_guard:
             self._handles.pop(run_id, None)
 
@@ -675,7 +682,7 @@ class CandidateService:
                                              "resumable": False})
                 return
             self._status_write(run_dir, {"status": "running", "epoch": 0, "epochs": config["epochs"],
-                                         "message": "Candidate worker starting.", "resumable": True,
+                                         "message": "Candidate worker starting.", "stage": "loading_model", "resumable": True,
                                          "run_uuid": run_id, **frozen})
             self._spawn(run_id, lock, resume=False)
         except Exception as exc:
@@ -706,7 +713,7 @@ class CandidateService:
             run_dir.mkdir(mode=0o700, parents=True)
             os.chmod(run_dir, 0o700)
             self._status_write(run_dir, {"run_id": run_id, "status": "preparing", "epoch": 0,
-                                         "epochs": chosen["epochs"], "message": "Freezing training-ready candidate inputs.",
+                                         "epochs": chosen["epochs"], "stage": "preparing", "message": "Freezing training-ready candidate inputs.",
                                          "resumable": False, "started_at": _utc(), "process_id": os.getpid(),
                                          "run_uuid": run_id})
             (run_dir / "limitations.txt").write_text(
@@ -752,7 +759,7 @@ class CandidateService:
             except FileNotFoundError:
                 pass
             self._status_write(run_dir, {**current, "status": "running", "epoch": completed_epoch,
-                                         "epochs": config["epochs"], "message": "Resuming from last complete epoch.",
+                                         "epochs": config["epochs"], "stage": "loading_model", "batch_completed": 0, "message": "Resuming from last complete epoch.",
                                          "resumable": True, "run_uuid": run_id})
             self._spawn(run_id, lock, resume=True)
         except Exception:
@@ -873,9 +880,52 @@ class CandidateService:
                 and current.get("status") in {"running", "preparing", "cancel_requested"}):
             current = {**current, "status": "cancel_requested",
                        "message": "Cancellation requested; waiting for the worker to preserve the last complete epoch."}
-        return {key: current.get(key) for key in
+        result = {key: current.get(key) for key in
                 ("run_id", "status", "epoch", "epochs", "message", "resumable", "train_loss",
-                 "started_at", "worker_started_at", "process_id", "run_uuid", "manifest_sha256", "nondeployable") if key in current}
+                 "started_at", "worker_started_at", "process_id", "run_uuid", "manifest_sha256", "nondeployable",
+                 "stage", "current_epoch", "batch_completed", "batches_total", "elapsed_seconds",
+                 "progress_updated_at", "updated_at", "device", "runtime_resources", "accelerator_fallback") if key in current}
+        terminal = result['status'] in {'completed', 'failed', 'cancelled', 'interrupted'}
+        if terminal:
+            result['stage'] = result['status']
+        result.setdefault('stage', 'preparing' if result['status'] == 'preparing' else 'loading_model')
+        stamp = result.get('progress_updated_at') or result.get('updated_at')
+        def parsed(value):
+            try:
+                return datetime.fromisoformat(value.replace('Z', '+00:00'))
+            except (AttributeError, TypeError, ValueError):
+                return None
+        now = datetime.now(timezone.utc)
+        updated, started = parsed(stamp), parsed(result.get('started_at'))
+        result['progress_stale'] = bool(not terminal and (updated is None or (now - updated).total_seconds() > 30))
+        if 'elapsed_seconds' not in result and started:
+            result['elapsed_seconds'] = max(0, ((parsed(result.get('updated_at')) or now) if terminal else now).__sub__(started).total_seconds())
+        result['outcome_key'] = '|'.join(str(result.get(k) or '') for k in ('run_id','status','worker_started_at','started_at'))
+        feedback = self.candidates_root / '.ui-feedback' / (run_id + '.json')
+        result['result_dismissed'] = feedback.is_file() and _read_json(feedback).get('dismissed_outcome') == result['outcome_key']
+        return result
+
+    def dismiss_result(self, run_id: str, outcome_key: str) -> None:
+        state = self.status(run_id)
+        if state['status'] not in {'completed', 'failed', 'cancelled', 'interrupted'} or state['outcome_key'] != outcome_key:
+            raise ValueError('The job outcome changed; review its current status before dismissing.')
+        folder = self.candidates_root / '.ui-feedback'
+        folder.mkdir(exist_ok=True)
+        _atomic_json(folder / (run_id + '.json'), {'dismissed_outcome': outcome_key})
+
+    def read_job_details(self, run_id: str, *, log: bool = False) -> str:
+        run_dir = self._run_dir(run_id)
+        path = run_dir / ('train.log' if log else 'status.json')
+        if path.is_symlink():
+            raise ValueError('Job detail files cannot be symlinks')
+        if not path.is_file():
+            return f'{path.name} is not available yet. Job folder: {run_dir}'
+        with path.open('rb') as stream:
+            stream.seek(0, 2)
+            size = stream.tell()
+            stream.seek(max(0, size - 65536))
+            content = stream.read(65536).decode('utf-8', errors='replace')
+        return str(path) + '\n\n' + ('[Last 64 KiB]\n' if size > 65536 else '') + content
 
     def list_runs(self) -> list[dict]:
         result = []

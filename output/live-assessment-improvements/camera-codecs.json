@@ -1,0 +1,117 @@
+[
+  {
+    "formats" : [
+      {
+        "fourcc" : "yuvs",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 360,
+        "width" : 640
+      },
+      {
+        "fourcc" : "420v",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 360,
+        "width" : 640
+      },
+      {
+        "fourcc" : "yuvs",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 480,
+        "width" : 640
+      },
+      {
+        "fourcc" : "420v",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 480,
+        "width" : 640
+      },
+      {
+        "fourcc" : "420v",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 600,
+        "width" : 800
+      },
+      {
+        "fourcc" : "yuvs",
+        "fps_ranges" : [
+          {
+            "max" : 20,
+            "min" : 20
+          }
+        ],
+        "height" : 600,
+        "width" : 800
+      },
+      {
+        "fourcc" : "420v",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 720,
+        "width" : 1280
+      },
+      {
+        "fourcc" : "yuvs",
+        "fps_ranges" : [
+          {
+            "max" : 10,
+            "min" : 10
+          }
+        ],
+        "height" : 720,
+        "width" : 1280
+      },
+      {
+        "fourcc" : "420v",
+        "fps_ranges" : [
+          {
+            "max" : 30.000030000030002,
+            "min" : 30.000030000030002
+          }
+        ],
+        "height" : 1080,
+        "width" : 1920
+      },
+      {
+        "fourcc" : "yuvs",
+        "fps_ranges" : [
+          {
+            "max" : 5,
+            "min" : 5
+          }
+        ],
+        "height" : 1080,
+        "width" : 1920
+      }
+    ],
+    "name" : "Web Camera"
+  }
+]

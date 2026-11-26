@@ -26,7 +26,7 @@ export async function campusRegistration(request: Request, env: {DB: D1Database;
     if (!data || Array.isArray(data) || Object.keys(data).some(k => !['profile','username','password_hash','credential_version','must_change_password','source_id','lifecycle_version','active'].includes(k)))
       return json({error: 'Invalid registration'}, 400);
     if (typeof data.username !== 'string' || !data.username.trim() || data.username.length > 200 ||
-        typeof data.password_hash !== 'string' || !/^pbkdf2_sha256\$v1\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}$/.test(data.password_hash) ||
+        typeof data.password_hash !== 'string' || !/^(?:[0-9a-f]{64}|pbkdf2_sha256\$v1\$(?:[1-9][0-9]{5}|1[0-9]{6}|2000000)\$[0-9a-f]{32}\$[0-9a-f]{64})$/.test(data.password_hash) ||
         !Number.isSafeInteger(data.credential_version) || data.credential_version < 0 || typeof data.must_change_password !== 'boolean' ||
         typeof data.source_id !== 'string' || !/^[0-9a-f-]{36}$/.test(data.source_id) ||
         !Number.isSafeInteger(data.lifecycle_version) || data.lifecycle_version < 0 || typeof data.active !== 'boolean' ||

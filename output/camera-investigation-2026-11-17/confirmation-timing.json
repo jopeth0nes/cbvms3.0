@@ -1,0 +1,74 @@
+[
+  {
+    "gap_seconds": 0.5,
+    "kind": "deterministic simulated evidence timing; not hardware or accuracy",
+    "observations": [
+      {
+        "observation": 1,
+        "seconds_since_first": 0.0,
+        "state": "Identifying",
+        "reliable_identity": false,
+        "accepted": []
+      },
+      {
+        "observation": 2,
+        "seconds_since_first": 0.5,
+        "state": "Checking uniform",
+        "reliable_identity": true,
+        "accepted": []
+      },
+      {
+        "observation": 3,
+        "seconds_since_first": 1.0,
+        "state": "Checking uniform",
+        "reliable_identity": true,
+        "accepted": []
+      },
+      {
+        "observation": 4,
+        "seconds_since_first": 1.5,
+        "state": "Suspected uniform violation",
+        "reliable_identity": true,
+        "accepted": [
+          "wrong_uniform"
+        ]
+      }
+    ]
+  },
+  {
+    "gap_seconds": 0.25,
+    "kind": "deterministic simulated evidence timing; not hardware or accuracy",
+    "observations": [
+      {
+        "observation": 1,
+        "seconds_since_first": 0.0,
+        "state": "Identifying",
+        "reliable_identity": false,
+        "accepted": []
+      },
+      {
+        "observation": 2,
+        "seconds_since_first": 0.25,
+        "state": "Checking uniform",
+        "reliable_identity": true,
+        "accepted": []
+      },
+      {
+        "observation": 3,
+        "seconds_since_first": 0.5,
+        "state": "Checking uniform",
+        "reliable_identity": true,
+        "accepted": []
+      },
+      {
+        "observation": 4,
+        "seconds_since_first": 0.75,
+        "state": "Suspected uniform violation",
+        "reliable_identity": true,
+        "accepted": [
+          "wrong_uniform"
+        ]
+      }
+    ]
+  }
+]

@@ -1,4 +1,4 @@
-"""Save the IPROG token privately for the current Windows user; sends no SMS."""
+"""Save the IPROG token in macOS Keychain or Windows DPAPI; sends no SMS."""
 import getpass
 from pathlib import Path
 import sys
@@ -18,7 +18,9 @@ if __name__ == '__main__':
             print(message+' The existing saved token was not replaced.',file=sys.stderr)
             sys.exit(1)
         save_token(token)
-        print('Encrypted IPROG token saved for this Windows user. Restart CBVMS. No SMS was sent.')
+        storage = 'macOS Keychain' if sys.platform == 'darwin' else 'Windows DPAPI'
+        print(f'IPROG token saved in {storage}. Restart CBVMS to activate SMS. No SMS was sent by setup.')
+        print('Once CBVMS starts, pending unsent alerts may also be sent.')
     except (Exception,KeyboardInterrupt):
-        print('SMS setup not completed. Run in an interactive PowerShell and enter a valid replacement token.',file=sys.stderr)
+        print('SMS setup not completed. Use an interactive Terminal or PowerShell, and check access to your OS secret store.',file=sys.stderr)
         sys.exit(1)

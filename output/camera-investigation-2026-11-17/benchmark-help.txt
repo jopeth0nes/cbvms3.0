@@ -1,0 +1,38 @@
+usage: benchmark_camera_runtime.py [-h] --mode {capture,preview,yolo,full}
+                                   [--source {usb,front-gate,synthetic}]
+                                   [--render-ref RENDER_REF]
+                                   [--fps {20,30,60}]
+                                   [--camera-index CAMERA_INDEX]
+                                   [--assessment-gap-ms {250,500}]
+                                   [--width WIDTH] [--height HEIGHT]
+                                   [--seconds SECONDS] [--warmup WARMUP]
+                                   [--busy] --output OUTPUT
+
+Isolated on-device benchmark. No images, identities or production writes. Uses
+actual camera acquisition (or explicitly synthetic frames) and native Tk. Full
+mode uses the actual dashboard with an empty disposable roster and suppressed
+business writers. Busy contention uses the incremental SyncWorker with
+disposable SQLite and simulated receipts, NOT a production/network
+synchronization benchmark. Times begin after --warmup; acquisition timestamps
+are post-read, not sensor PTS.
+
+options:
+  -h, --help            show this help message and exit
+  --mode {capture,preview,yolo,full}
+  --source {usb,front-gate,synthetic}
+  --render-ref RENDER_REF
+                        Load render and (in full mode) feed callback from a
+                        local Git revision
+  --fps {20,30,60}
+  --camera-index CAMERA_INDEX
+                        Explicit local camera index; device order can change
+                        when USB cameras connect
+  --assessment-gap-ms {250,500}
+                        Full-mode isolated assessment interval experiment;
+                        never changes app defaults
+  --width WIDTH
+  --height HEIGHT
+  --seconds SECONDS
+  --warmup WARMUP
+  --busy
+  --output OUTPUT

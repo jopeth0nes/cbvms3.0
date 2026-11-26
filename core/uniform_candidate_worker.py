@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import traceback
+import time
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -57,6 +58,35 @@ def _status(run_dir: Path, **changes) -> dict:
     value.update(changes, updated_at=_utc())
     _atomic_json(path, value)
     return value
+
+
+class _ProgressPublisher:
+    """Bound status writes while keeping the first batch visible immediately."""
+    def __init__(self, run_dir: Path, started: float, *, interval: float = 0.5):
+        self.run_dir = run_dir
+        self.started = started
+        self.interval = interval
+        self.last_write = 0.0
+
+    def publish(self, *, force: bool = False, **changes) -> dict | None:
+        now = time.monotonic()
+        if not force and now - self.last_write < self.interval:
+            return None
+        changes.setdefault("elapsed_seconds", round(max(0.0, now - self.started), 3))
+        changes.setdefault("progress_updated_at", _utc())
+        self.last_write = now
+        return _status(self.run_dir, **changes)
+
+
+def _elapsed_from_status(value: dict) -> float:
+    started = value.get("worker_started_at")
+    if not started:
+        return float(value.get("elapsed_seconds", 0.0) or 0.0)
+    try:
+        parsed = datetime.fromisoformat(str(started).replace("Z", "+00:00"))
+        return round(max(0.0, (datetime.now(timezone.utc) - parsed).total_seconds()), 3)
+    except (TypeError, ValueError):
+        return float(value.get("elapsed_seconds", 0.0) or 0.0)
 
 
 def _verify(run_dir: Path, config: dict, manifest: dict) -> None:
@@ -233,7 +263,10 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
     # The parent acquired this advisory lock before snapshotting and passed its
     # open file description into this process. Keep it open for this worker's life.
     os.fstat(lock_fd)
-    _status(run_dir, process_id=os.getpid(), worker_started_at=_utc(), nondeployable=True)
+    worker_started = time.monotonic()
+    publisher = _ProgressPublisher(run_dir, worker_started)
+    _status(run_dir, process_id=os.getpid(), worker_started_at=_utc(), worker_elapsed_seconds=0.0,
+            stage="loading_model", progress_updated_at=_utc(), nondeployable=True)
     import cv2  # noqa: F401 -- fixed preprocessing dependencies already loaded by frozen tensors
     import numpy as np
     import torch
@@ -274,8 +307,14 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
                 device = torch.device("cuda")
             elif _device_supported(torch, "mps"):
                 device = torch.device("mps")
+            else:
+                _status(run_dir, accelerator_fallback="Accelerator requested but CUDA and MPS are unavailable; using CPU.")
         if device.type == "cuda": torch.cuda.manual_seed_all(seed)
         elif device.type == "mps": torch.mps.manual_seed(seed)
+    if mode == "start" and not config.get("allow_accelerator"):
+        _status(run_dir, device=str(device), accelerator_fallback=None)
+    else:
+        _status(run_dir, device=str(device))
     base_relative = Path(config.get("base_weights_file", ""))
     if base_relative.is_absolute() or ".." in base_relative.parts:
         raise RuntimeError("Base weights path escapes the candidate bundle")
@@ -313,7 +352,8 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
             device = torch.device("cpu")
             torch.manual_seed(seed)
             model.train()
-            _status(run_dir, accelerator_fallback=f"Accelerator probe failed; using CPU ({type(exc).__name__}).")
+            _status(run_dir, device="cpu",
+                    accelerator_fallback=f"Accelerator probe failed; using CPU ({type(exc).__name__}).")
         _atomic_json(runtime_device_path, {"device": str(device), "seed": seed})
     elif mode == "start":
         model = model.to(device)
@@ -428,14 +468,20 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
                  "requested_batch": requested_batch, "actual_batch": batch_size,
                  "cpu_count": cpu_count, "device": str(device), "accelerator_opt_in": bool(config.get("allow_accelerator"))}
     _atomic_json(run_dir / "runtime_resources.json", resources)
-    _status(run_dir, runtime_resources=resources)
+    _status(run_dir, runtime_resources=resources, device=str(device), stage="training",
+            current_epoch=start_epoch + 1 if start_epoch < config["epochs"] else start_epoch,
+            batch_completed=0, batches_total=0,
+            elapsed_seconds=round(max(0.0, time.monotonic() - worker_started), 3),
+            progress_updated_at=_utc())
     for epoch in range(start_epoch, config["epochs"]):
         # A crash after the stopping checkpoint must not add another epoch.
         if best_model_state is not None and patience >= config.get("early_stopping_patience", 5):
             break
         if _cancelled(run_dir):
-            _status(run_dir, status="cancelled", epoch=start_epoch, resumable=True,
-                    message="Cancelled at epoch boundary; last complete epoch checkpoint is preserved.")
+            _status(run_dir, status="cancelled", stage="cancelled", epoch=start_epoch, resumable=True,
+                    message="Cancelled at epoch boundary; last complete epoch checkpoint is preserved.",
+                    device=str(device), elapsed_seconds=round(max(0.0, time.monotonic() - worker_started), 3),
+                    progress_updated_at=_utc())
             return 0
         model.train()
         group_sizes = {}
@@ -446,10 +492,16 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
                                        for i in train_indices], dtype=torch.double)
         draws = torch.multinomial(sample_weights, len(train_indices), replacement=True).tolist()
         permutation = [train_indices[i] for i in draws]
+        batches_total = max(1, math.ceil(len(permutation) / batch_size))
+        # Completed epochs are checkpointed in `epoch`; this separate field is
+        # live, one-based progress within the epoch currently being attempted.
+        publisher.publish(force=True, stage="training", device=str(device),
+                          current_epoch=epoch + 1, batch_completed=0,
+                          batches_total=batches_total, progress=min(0.999, epoch / config["epochs"]))
         loss_sum = 0.0
         examples = 0
         cancelled = False
-        for offset in range(0, len(permutation), batch_size):
+        for batch_number, offset in enumerate(range(0, len(permutation), batch_size), start=1):
             if _cancelled(run_dir):
                 cancelled = True
                 break
@@ -472,12 +524,25 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
             optimizer.step()
             loss_sum += float(loss.detach()) * len(batch_indices)
             examples += len(batch_indices)
+            publisher.publish(force=(batch_number == 1), stage="training", device=str(device), current_epoch=epoch + 1,
+                              batch_completed=batch_number, batches_total=batches_total,
+                              progress=min(0.999, (epoch + batch_number / batches_total) / config["epochs"]))
         if cancelled or _cancelled(run_dir):
-            _status(run_dir, status="cancelled", epoch=start_epoch, resumable=True,
-                    message="Cancelled during epoch; the partial epoch will be retrained from the last complete checkpoint.")
+            completed_batches = min(batches_total, max(0, batch_number - (1 if cancelled else 0)))
+            _status(run_dir, status="cancelled", stage="cancelled", epoch=start_epoch, resumable=True,
+                    message="Cancelled during epoch; the partial epoch will be retrained from the last complete checkpoint.",
+                    device=str(device), current_epoch=epoch + 1, batch_completed=completed_batches,
+                    batches_total=batches_total,
+                    progress=min(0.999, (epoch + completed_batches / batches_total) / config["epochs"]),
+                    elapsed_seconds=round(max(0.0, time.monotonic() - worker_started), 3),
+                    progress_updated_at=_utc())
             return 0
         completed_epoch = epoch + 1
         average_loss = loss_sum / max(1, examples)
+        publisher.publish(force=True, stage="validating", device=str(device),
+                          current_epoch=completed_epoch, batch_completed=batches_total,
+                          batches_total=batches_total,
+                          progress=min(0.999, completed_epoch / config["epochs"]))
         validation = _evaluate(model, paths, labels, validation_indices, np, torch, nn, device, batch_size)
         improved = validation["loss"] is not None and validation["loss"] < best_val_loss - config.get("minimum_improvement", 0.001)
         if improved:
@@ -491,12 +556,20 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
         selection = {"best_validation_loss": None if best_val_loss == float("inf") else best_val_loss,
                      "best_epoch": best_checkpoint_epoch, "early_stopping_wait": patience,
                      "best_model_state_dict": best_model_state}
+        publisher.publish(force=True, stage="saving", device=str(device), current_epoch=completed_epoch,
+                          batch_completed=batches_total, batches_total=batches_total,
+                          progress=min(0.999, completed_epoch / config["epochs"]))
         _checkpoint(torch, random, np, model, optimizer, completed_epoch, run_dir, checkpoint_metadata, device, selection)
         _write_best_artifact(torch, run_dir, selection)
-        _status(run_dir, status="running", epoch=completed_epoch, epochs=config["epochs"],
+        _status(run_dir, status="running", stage="training", epoch=completed_epoch, epochs=config["epochs"],
                 train_loss=average_loss, validation_loss=validation["loss"],
                 validation_metrics=validation["metrics"], evaluation_metrics=None,
                 best_epoch=best_checkpoint_epoch, early_stopping_wait=patience, resumable=True,
+                current_epoch=min(completed_epoch + 1, config["epochs"]), batch_completed=0,
+                batches_total=0, device=str(device),
+                progress=min(0.999, completed_epoch / config["epochs"]),
+                elapsed_seconds=round(max(0.0, time.monotonic() - worker_started), 3),
+                progress_updated_at=_utc(),
                 message=f"Completed epoch {completed_epoch}/{config['epochs']}; validation metrics recorded.")
         print(f"[{_utc()}] run_uuid={run_dir.name} epoch={completed_epoch} train_loss={average_loss:.8f} validation_loss={validation['loss']}", flush=True)
         start_epoch = completed_epoch
@@ -513,6 +586,8 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
                 float(best.get("validation_loss")), best_val_loss, rel_tol=0, abs_tol=0):
             raise RuntimeError("Best checkpoint does not match authoritative training state")
         model.load_state_dict(best_model_state, strict=True)
+        publisher.publish(force=True, stage="validating", device=str(device), current_epoch=start_epoch,
+                          progress=min(0.999, start_epoch / config["epochs"]))
         final_eval = _evaluate(model, paths, labels, evaluation_indices, np, torch, nn, device, batch_size)
         final_validation = _evaluate(model, paths, labels, validation_indices, np, torch, nn, device, batch_size)
     else:
@@ -521,6 +596,8 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
     weights = {"architecture": "ultralytics-yolov8n-classification", "mapping_version": config["mapping_version"],
                "classes": model.names, "state_dict": model.state_dict(), "input_size": 224,
                "preprocessing": manifest["model_preprocess"], "nondeployable": True}
+    publisher.publish(force=True, stage="saving", device=str(device), current_epoch=start_epoch,
+                      progress=min(0.999, start_epoch / config["epochs"]))
     _atomic_torch_save(torch, weights, run_dir / "candidate.pt")
     metrics = {"validation_loss": final_validation["loss"], "validation": final_validation["metrics"],
                "evaluation_loss": final_eval["loss"], "evaluation": final_eval["metrics"],
@@ -535,11 +612,13 @@ def train(run_dir: Path, lock_fd: int, mode: str) -> int:
     (run_dir / "limitations.txt").write_text(limitations, encoding="utf-8")
     checksums = _bundle_checksums(run_dir)
     _atomic_json(run_dir / "bundle_checksums.json", checksums)
-    _status(run_dir, status="completed", epoch=start_epoch, epochs=config["epochs"],
+    _status(run_dir, status="completed", stage="completed", epoch=start_epoch, epochs=config["epochs"],
             resumable=False, message="Candidate training completed; group-aware metrics recorded; promotion remains disabled.",
             candidate_file="candidate.pt", nondeployable=True,
             best_epoch=best_checkpoint_epoch, evaluation_available=bool(evaluation_indices), metrics_file="metrics.json",
-            bundle_checksums_sha256=_sha256(run_dir / "bundle_checksums.json"))
+            bundle_checksums_sha256=_sha256(run_dir / "bundle_checksums.json"), progress=1.0,
+            device=str(device), elapsed_seconds=round(max(0.0, time.monotonic() - worker_started), 3),
+            progress_updated_at=_utc(), batch_completed=0, batches_total=0)
     return 0
 
 
@@ -558,8 +637,9 @@ def main(argv: list[str] | None = None) -> int:
         try:
             state = _read(run_dir / "status.json")
             checkpoint = run_dir / "last_checkpoint.json"
-            state.update(status="failed", message=f"{type(exc).__name__}: {exc}",
-                         resumable=checkpoint.is_file(), nondeployable=True, updated_at=_utc())
+            state.update(status="failed", stage="failed", message=f"{type(exc).__name__}: {exc}",
+                         resumable=checkpoint.is_file(), nondeployable=True, updated_at=_utc(),
+                         elapsed_seconds=_elapsed_from_status(state), progress_updated_at=_utc())
             limitations = run_dir / "limitations.txt"
             if not limitations.exists():
                 limitations.write_text("NONDEPLOYABLE candidate. Training failure; no evaluation or activation.\n", encoding="utf-8")

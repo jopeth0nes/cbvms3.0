@@ -1,0 +1,194 @@
+{
+  "capture60.json": {
+    "rates_hz": {
+      "capture": 20.167
+    },
+    "settings": {
+      "backend": "AVFOUNDATION",
+      "width": 1280.0,
+      "height": 720.0,
+      "fps": 30.00003,
+      "requested_fps": 60
+    },
+    "costs_ms": {
+      "face_inference_ms": null,
+      "face_embedding_ms": null,
+      "body_inference_ms": null,
+      "capture_to_assessment_ms": null
+    },
+    "embedding_samples": 0,
+    "uniform_samples": 0,
+    "errors": [],
+    "workers_stopped": {},
+    "reader_stopped": true,
+    "ac_throughout": true
+  },
+  "live500.json": {
+    "rates_hz": {
+      "preview": 20.16,
+      "tracking": 7.56,
+      "assessment": 1.68,
+      "redraw": 22.72,
+      "capture": 20.12
+    },
+    "settings": {
+      "backend": "AVFOUNDATION",
+      "width": 1280.0,
+      "height": 720.0,
+      "fps": 30.00003,
+      "requested_fps": 30
+    },
+    "costs_ms": {
+      "face_inference_ms": {
+        "p1": 37.785,
+        "p50": 38.629,
+        "p95": 40.684,
+        "p99": 42.973
+      },
+      "face_embedding_ms": null,
+      "body_inference_ms": null,
+      "capture_to_assessment_ms": {
+        "p1": 61.082,
+        "p50": 62.622,
+        "p95": 64.188,
+        "p99": 65.698
+      }
+    },
+    "embedding_samples": 0,
+    "uniform_samples": 0,
+    "errors": [],
+    "workers_stopped": {
+      "camera": true,
+      "tracking": true,
+      "assessment": true
+    },
+    "reader_stopped": true,
+    "ac_throughout": true
+  },
+  "live250.json": {
+    "rates_hz": {
+      "preview": 20.52,
+      "tracking": 7.52,
+      "assessment": 2.68,
+      "capture": 20.88,
+      "redraw": 23.8
+    },
+    "settings": {
+      "backend": "AVFOUNDATION",
+      "width": 1280.0,
+      "height": 720.0,
+      "fps": 30.00003,
+      "requested_fps": 30
+    },
+    "costs_ms": {
+      "face_inference_ms": {
+        "p1": 38.249,
+        "p50": 48.346,
+        "p95": 62.66,
+        "p99": 68.801
+      },
+      "face_embedding_ms": {
+        "p1": 77.124,
+        "p50": 94.907,
+        "p95": 106.384,
+        "p99": 121.027
+      },
+      "body_inference_ms": {
+        "p1": 20.413,
+        "p50": 24.04,
+        "p95": 29.227,
+        "p99": 36.332
+      },
+      "capture_to_assessment_ms": {
+        "p1": 56.111,
+        "p50": 168.472,
+        "p95": 188.352,
+        "p99": 245.994
+      }
+    },
+    "embedding_samples": 56,
+    "uniform_samples": 0,
+    "errors": [],
+    "workers_stopped": {
+      "camera": true,
+      "tracking": true,
+      "assessment": true
+    },
+    "reader_stopped": true,
+    "ac_throughout": true
+  },
+  "live500-repeat.json": {
+    "rates_hz": {
+      "preview": 20.12,
+      "tracking": 7.56,
+      "assessment": 1.68,
+      "redraw": 22.6,
+      "capture": 20.08
+    },
+    "settings": {
+      "backend": "AVFOUNDATION",
+      "width": 1280.0,
+      "height": 720.0,
+      "fps": 30.00003,
+      "requested_fps": 30
+    },
+    "costs_ms": {
+      "face_inference_ms": {
+        "p1": 47.561,
+        "p50": 53.595,
+        "p95": 63.1,
+        "p99": 67.272
+      },
+      "face_embedding_ms": {
+        "p1": 95.314,
+        "p50": 103.992,
+        "p95": 117.59,
+        "p99": 127.529
+      },
+      "body_inference_ms": {
+        "p1": 20.935,
+        "p50": 24.69,
+        "p95": 28.591,
+        "p99": 30.544
+      },
+      "capture_to_assessment_ms": {
+        "p1": 188.486,
+        "p50": 200.671,
+        "p95": 214.98,
+        "p99": 226.036
+      }
+    },
+    "embedding_samples": 41,
+    "uniform_samples": 0,
+    "errors": [],
+    "workers_stopped": {
+      "camera": true,
+      "tracking": true,
+      "assessment": true
+    },
+    "reader_stopped": true,
+    "ac_throughout": true
+  },
+  "protected_after": {
+    "yolov8n-cls.pt": "11fa19f2aea79bc960d680a13f82f22105982b325eb9e17a4a5e1a9f8245980a",
+    "models/uniform_cls.pt": "8fba6e1da0c11c97873b16049b940ce21d5699838cc2040f069d5d5249a15680",
+    "data/uniform_models/active.json": null
+  },
+  "protected_hashes_unchanged": true,
+  "native_capture": {
+    "callback_fps": 20.166666666666668,
+    "configured_fps": 30.00003000003,
+    "device": "Web Camera",
+    "device_type": "AVCaptureDeviceTypeExternal",
+    "embeddings_saved": 0,
+    "frames": 242,
+    "height": 720,
+    "images_saved": 0,
+    "measurement_seconds": 12,
+    "pts_gap_p50_ms": 49.99999993015081,
+    "pts_gap_p95_ms": 50.00000004656613,
+    "session_stopped": true,
+    "warmup_seconds": 3,
+    "width": 1280
+  }
+}

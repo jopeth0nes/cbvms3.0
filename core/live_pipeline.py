@@ -19,7 +19,7 @@ import numpy as np
 from core.attendance import Sighting, utc_stamp, snapshot_fields
 import json
 from core.live_state import FrameContext, LiveState, associate_faces_to_bodies, validate_torso
-from core.person_detector import MAX_TORSO_SKIN_FRACTION, skin_fraction
+from core.person_detector import MAX_TORSO_SKIN_FRACTION, skin_fraction, central_torso_skin_fraction
 from core.student_status import standing_label, suspension_label, uniform_monitor_eligible
 from core.uniform_matcher import fuse_uniform_prob
 from core.diagnostics import event
@@ -429,9 +429,11 @@ class LiveProcessor:
                             # Evidence still requires uniform_available and repeated verdicts.
                             row.update(torso_valid=True,torso_box=tuple(region))
                             skin_ratio=skin_fraction(crop)
+                            central_skin_ratio=central_torso_skin_fraction(crop)
                             event('torso_crop', frame_id=task.context.frame_id, face_index=index,
-                                  method=method, width=x2-x1, height=y2-y1, skin_fraction=skin_ratio)
-                            if skin_ratio>MAX_TORSO_SKIN_FRACTION:
+                                  method=method, width=x2-x1, height=y2-y1, skin_fraction=skin_ratio,
+                                  central_skin_fraction=central_skin_ratio)
+                            if max(skin_ratio,central_skin_ratio)>MAX_TORSO_SKIN_FRACTION:
                                 row['reason']='Shirt obscured or mostly skin; show more of your shirt'
                             else:
                                 if task.uniform_model_version is not None:
@@ -907,6 +909,7 @@ class LiveWorker:
         self.done=threading.Event()
         self.active_task = None
         self.on_idle = None
+        self.on_result = None
         self._dispatch_lock = threading.Lock()
         self._request_ready = threading.Event()
         self.last_error = ""
@@ -956,15 +959,15 @@ class LiveWorker:
         finally:
             self.writes_done.set()
 
-    def offer(self,task):
+    def offer(self,task, *, only_if_idle=False):
         candidate = bool(getattr(task, "candidate_ticket_id", None))
         if self.stop_event.is_set():
             if candidate:
                 self._ack_candidate(task, None, "worker_stopped")
             return False
-        if candidate:
+        if candidate or only_if_idle:
             with self._dispatch_lock:
-                if self.active_task is not None or not self.requests.empty():
+                if self.stop_event.is_set() or self.active_task is not None or not self.requests.empty():
                     self._ack_candidate(task, None, "worker_busy")
                     return False
                 self.requests.put_nowait(task)
@@ -1079,6 +1082,11 @@ class LiveWorker:
                     if result is not None and task.valid() and not self.stop_event.is_set():
                         PERF.observe("capture_to_"+self._metric_kind, time.monotonic()-task.context.captured_at)
                         self.last_error = ""
+                        if self.on_result is not None:
+                            try:
+                                self.on_result(result)
+                            except Exception as exc:
+                                event('assessment_listener_failed', error=str(exc))
                         if self.persistence_worker:
                             if self.attendance_writer is not None:
                                 self.processor.submit_attendance(result)

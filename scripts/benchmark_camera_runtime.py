@@ -37,6 +37,11 @@ def main():
     p.add_argument('--source', choices=('usb', 'front-gate', 'synthetic'), default='usb')
     p.add_argument('--render-ref', help='Load render and (in full mode) feed callback from a local Git revision')
     p.add_argument('--fps', type=int, choices=(20, 30, 60), default=30)
+    p.add_argument('--camera-index', type=int, default=0,
+                   help='Explicit local camera index; device order can change when USB cameras connect')
+    p.add_argument('--assessment-gap-ms', type=int, choices=(250, 500), default=500,
+                   help='Full-mode isolated assessment interval experiment; never changes app defaults')
+    p.add_argument('--assessment-policy', choices=('legacy', 'adaptive'), default='legacy')
     p.add_argument('--width', type=int, default=1280)
     p.add_argument('--height', type=int, default=720)
     p.add_argument('--seconds', type=float, default=600)
@@ -44,6 +49,10 @@ def main():
     p.add_argument('--busy', action='store_true')
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
+    if args.camera_index < 0:
+        p.error('camera-index must be nonnegative')
+    if args.assessment_gap_ms != 500 and args.mode != 'full':
+        p.error('assessment-gap-ms experiments require full mode')
     def power_state():
         return {name: subprocess.run(['pmset', '-g', name], capture_output=True,
                     text=True, timeout=5).stdout for name in ('custom', 'batt')}
@@ -76,6 +85,7 @@ def main():
     events = defaultdict(lambda: deque(maxlen=250000))
     costs = defaultdict(lambda: deque(maxlen=250000))
     rows, settings, errors, opened_sources = [], {}, [], []
+    final_ui = {}
     process = psutil.Process()
     origin = [float('inf')]
     def timed(cls, name, metric, stack):
@@ -121,7 +131,8 @@ def main():
                 self._remember(backend.read()[1])
                 return backend
             stack.enter_context(patch.object(CameraCapture, '_open_index_backend', synthetic_open))
-        source = dict(id='usb_0', type='usb', index=0, label='MacBook Camera')
+        source = dict(id=f'usb_{args.camera_index}', type='usb', index=args.camera_index,
+                      label=f'USB Camera {args.camera_index} (device name unverified)')
         if args.source == 'front-gate':
             from api.camera_store import get_saved_ip_cameras
             saved = next((c for c in get_saved_ip_cameras()
@@ -166,7 +177,9 @@ def main():
             from core.monitor_models import MonitorModels
             from core.live_pipeline import LiveProcessor
             from core.attendance_writer import AttendanceWriter
+            stack.enter_context(patch.dict(os.environ, {'CBVMS_ASSESSMENT_POLICY': args.assessment_policy}))
             from ui.dashboard import CBVMSDashboard
+            stack.enter_context(patch('ui.dashboard.REID_MIN_GAP_SECS', args.assessment_gap_ms / 1000))
             if args.render_ref:
                 import ast
                 import ui.dashboard as dashboard_module
@@ -253,7 +266,7 @@ def main():
                 worker = threading.Thread(target=contention, daemon=True)
                 worker.start()
         else:
-            cap = CameraCapture(camera_index=0, width=args.width, height=args.height,
+            cap = CameraCapture(camera_index=args.camera_index, width=args.width, height=args.height,
                                 fps_cap=args.fps, cancel_event=stop)
             def capture():
                 try:
@@ -336,6 +349,9 @@ def main():
                         'counts': {k: len(v) for k,v in events.items()}}))
             if app:
                 if now >= deadline:
+                    if args.mode == 'full':
+                        final_ui['fps_text'] = app._status_fps.cget('text')
+                        final_ui['capture_metrics'] = app._camera.get_capture_metrics() if app._camera else {}
                     app.quit()
                 else:
                     app.after(5, tick)
@@ -366,7 +382,7 @@ def main():
                       contention='real incremental SyncWorker, disposable SQLite, simulated transport' if args.busy else 'idle',
                       sync_counts=sync_counts, errors=errors,
                       rates={}, costs_ms={k: distribution(list(v)) for k,v in costs.items()},
-                      resources=rows, recent_timings=PERF.snapshot(),
+                      resources=rows, ui_capture_status=final_ui, recent_timings=PERF.snapshot(),
                       observation_traces=TRACES.snapshot(),
                       measurement_start_monotonic=origin[0],
                       power_before=power_before, power_after=power_state(),
@@ -385,6 +401,7 @@ def main():
                             if 'uniform' in models.trainer._models else None),
             }
             report['assessment_configuration'] = {
+                'assessment_policy': args.assessment_policy,
                 'observation_only': app._observation_only,
                 'clear_frame_selection': os.environ.get('CBVMS_CLEAR_FRAME_SELECTION', '0'),
                 'prioritized_assessment': os.environ.get('CBVMS_PRIORITIZED_ASSESSMENT', '0'),

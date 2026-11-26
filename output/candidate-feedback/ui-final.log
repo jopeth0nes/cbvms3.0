@@ -1,0 +1,16 @@
+test_batch_progress_and_stale_are_not_terminal (tests.test_uniform_candidate_ui.CandidateUITests.test_batch_progress_and_stale_are_not_terminal) ... ok
+test_cancel_progress_and_recover_resume (tests.test_uniform_candidate_ui.CandidateUITests.test_cancel_progress_and_recover_resume) ... ok
+test_failure_report_and_close_during_operation (tests.test_uniform_candidate_ui.CandidateUITests.test_failure_report_and_close_during_operation) ... ok
+test_missing_training_ready_examples_block_and_show_counts (tests.test_uniform_candidate_ui.CandidateUITests.test_missing_training_ready_examples_block_and_show_counts) ... ok
+test_one_click_acknowledges_start_and_binds_returned_job (tests.test_uniform_candidate_ui.CandidateUITests.test_one_click_acknowledges_start_and_binds_returned_job) ... ok
+test_other_training_blocks_start_and_resume (tests.test_uniform_candidate_ui.CandidateUITests.test_other_training_blocks_start_and_resume) ... ok
+test_recover_selected_older_candidate (tests.test_uniform_candidate_ui.CandidateUITests.test_recover_selected_older_candidate) ... ok
+test_rejected_start_error_survives_poll_and_reopen (tests.test_uniform_candidate_ui.CandidateUITests.test_rejected_start_error_survives_poll_and_reopen) ... ok
+test_start_off_tk_with_resource_ack_and_bounded_config (tests.test_uniform_candidate_ui.CandidateUITests.test_start_off_tk_with_resource_ack_and_bounded_config) ... ok
+test_terminal_banner_once_and_legacy_early_completion (tests.test_uniform_candidate_ui.CandidateUITests.test_terminal_banner_once_and_legacy_early_completion) ... ok
+test_terminal_status_waits_for_worker_lock_release (tests.test_uniform_candidate_ui.CandidateUITests.test_terminal_status_waits_for_worker_lock_release) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 7.756s
+
+OK

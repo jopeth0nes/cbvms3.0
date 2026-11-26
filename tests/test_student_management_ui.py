@@ -112,6 +112,10 @@ class StudentManagementUITests(unittest.TestCase):
             admin = AuthManager(db).authenticate('admin', 'admin123')['staff_session_token']
             admin_panel = EnrollmentPanel(root, db, recognizer, lambda: None, actor_token=admin)
             self.wait_for(root, lambda: len(admin_panel._students) == 2)
+            self.assertEqual(admin_panel._enroll_btn.winfo_manager(), 'grid')
+            admin_panel._enroll_btn.invoke()
+            self.assertIsNotNone(admin_panel._enroll_screen)
+            admin_panel._enroll_close()
             self.assertEqual(admin_panel._archive_view_btn.winfo_manager(), '')
             admin_panel._tree.selection_set(str(second))
             admin_panel._on_row_select()

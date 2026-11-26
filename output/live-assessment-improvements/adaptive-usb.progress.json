@@ -1,0 +1,1 @@
+{"phase": "measurement", "last": {"t": 19.097, "rss_mb": 893.23, "cpu_percent": 96.7, "queued": [0, 0], "canvas_size": [702, 258]}, "counts": {"preview": 472, "tracking": 145, "assessment": 35, "redraw": 505, "capture": 481}}

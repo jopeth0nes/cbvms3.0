@@ -1,0 +1,16 @@
+{
+  "callback_fps" : 25.083333333333332,
+  "configured_fps" : 30.000030000030002,
+  "device" : "Web Camera",
+  "device_type" : "AVCaptureDeviceTypeExternal",
+  "embeddings_saved" : 0,
+  "frames" : 301,
+  "height" : 480,
+  "images_saved" : 0,
+  "measurement_seconds" : 12,
+  "pts_gap_p50_ms" : 39.999999920837581,
+  "pts_gap_p95_ms" : 40.000000037252903,
+  "session_stopped" : true,
+  "warmup_seconds" : 3,
+  "width" : 640
+}

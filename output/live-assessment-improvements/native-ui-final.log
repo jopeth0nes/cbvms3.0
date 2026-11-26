@@ -1,0 +1,14 @@
+test_dashboard_start_navigation_and_shutdown_with_synthetic_camera (tests.test_live_monitor_native_ui.DashboardNativeLifecycleTests.test_dashboard_start_navigation_and_shutdown_with_synthetic_camera) ... ok
+test_native_cards_wrap_update_in_place_and_clear_display_only (tests.test_live_monitor_native_ui.LiveMonitorNativeUITests.test_native_cards_wrap_update_in_place_and_clear_display_only) ... ok
+test_native_frame_fits_canvas_and_placeholder_reuses_items (tests.test_live_monitor_native_ui.LiveMonitorNativeUITests.test_native_frame_fits_canvas_and_placeholder_reuses_items) ... ok
+test_native_reused_photo_updates_pixels_without_accumulating_images (tests.test_live_monitor_native_ui.LiveMonitorNativeUITests.test_native_reused_photo_updates_pixels_without_accumulating_images) ... ok
+test_session_activity_fits_280px_sidebar_and_routes_exact_id (tests.test_live_monitor_native_ui.LiveMonitorNativeUITests.test_session_activity_fits_280px_sidebar_and_routes_exact_id) ... /Users/jopethones/Documents/GitHub/cbvms3.0/.venv/lib/python3.12/site-packages/customtkinter/windows/widgets/core_widget_classes/ctk_base_class.py:179: UserWarning: CTkLabel Warning: Given image is not CTkImage but <class 'PIL.ImageTk.PhotoImage'>. Image can not be scaled on HighDPI displays, use CTkImage instead.
+
+  warnings.warn(f"{type(self).__name__} Warning: Given image is not CTkImage but {type(image)}. Image can not be scaled on HighDPI displays, use CTkImage instead.\n")
+ok
+test_unknown_record_refresh_reuses_widget_and_image_without_transient_cards (tests.test_live_monitor_native_ui.LiveMonitorNativeUITests.test_unknown_record_refresh_reuses_widget_and_image_without_transient_cards) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.087s
+
+OK

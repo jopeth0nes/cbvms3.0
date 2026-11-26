@@ -504,12 +504,14 @@ class EnrollmentPanel(ctk.CTkFrame):
             students, role, total = result
             self._actor_role = role
             self._bin_total = total or 0
-            if role == 'superadmin':
+            if role in ('admin', 'superadmin'):
                 self._enroll_btn.grid()
+            else:
+                self._enroll_btn.grid_remove()
+            if role == 'superadmin':
                 self._archive_view_btn.grid()
                 self._delete_btn.pack(fill='x')
             else:
-                self._enroll_btn.grid_remove()
                 self._archive_view_btn.grid_remove()
                 self._delete_btn.pack_forget()
             self._students = students
@@ -760,7 +762,7 @@ class EnrollmentPanel(ctk.CTkFrame):
     def _open_enroll_flow(self) -> None:
         try:
             with self.database.connect() as conn:
-                self.database._term_admin(conn,self.username)
+                self.database._enrollment_staff(conn,self.username)
         except PermissionError as exc:
             self._set_status(str(exc),error=True)
             return
@@ -1664,7 +1666,7 @@ class EnrollmentPanel(ctk.CTkFrame):
             captures = tuple(self._ordered_captures(state))
             student_key = state['student_key']
             with self.database.connect() as conn:
-                self.database._term_admin(conn,self.username)
+                self.database._enrollment_staff(conn,self.username)
             contacts = {key:values.get(key,'') for _,key in CONTACT_FIELDS}
             validate_contacts(dict(contacts,email=values.get('email','')))
         except ValueError as exc:

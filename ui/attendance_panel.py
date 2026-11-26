@@ -19,6 +19,7 @@ from ui.components import COLOR_BG, COLOR_TEXT, COLOR_TEXT_MUTED, COLOR_ACCENT, 
 class AttendancePanel(ctk.CTkFrame):
     def __init__(self, master, *, database, username='admin', unknown=False):
         super().__init__(master, fg_color='transparent')
+        self._unknown_only = unknown
         self.database, self.username = database, username
         self.task, self.export_task, self.settings_task = (BackgroundTask(self) for _ in range(3))
         self.snapshot_task = BackgroundTask(self)
@@ -148,7 +149,8 @@ class AttendancePanel(ctk.CTkFrame):
         ctk.CTkButton(self.compact,text='Refresh / apply search',command=self.refresh).grid(row=1,column=0,sticky='ew',padx=3,pady=4)
         self.auto=tk.BooleanVar(value=True)
         ctk.CTkCheckBox(self.compact,text='Auto refresh (10s)',variable=self.auto).grid(row=1,column=1,padx=3)
-        ctk.CTkButton(self.compact,text='Attendance views',command=self._known_view).grid(row=1,column=2,sticky='ew',padx=3)
+        if not self._unknown_only:
+            ctk.CTkButton(self.compact,text='Attendance views',command=self._known_view).grid(row=1,column=2,sticky='ew',padx=3)
         for col,(label,command) in enumerate((('Export selected',lambda:self.export(True)),('Export all matching',lambda:self.export(False)),('Clear filters',self.clear_filters))):
             ctk.CTkButton(self.compact,text=label,command=command).grid(row=2,column=col,sticky='ew',padx=3,pady=3)
         for child in self.compact.winfo_children():
@@ -214,6 +216,8 @@ class AttendancePanel(ctk.CTkFrame):
         self.refresh(reset_page=False)
 
     def refresh(self,reset_page=True, preserve=False):
+        if self._unknown_only:
+            self.view.set("Unknown / Unrecognized")
         previous_applied=self.applied
         selected = self.tree.selection() if preserve else ()
         if not preserve:
@@ -407,6 +411,8 @@ class AttendancePanel(ctk.CTkFrame):
             lambda error:message(f'Export failed: {error}'))
 
     def _known_view(self):
+        if self._unknown_only:
+            return
         self.view.set('Daily Summary');self.refresh()
 
     def _period_changed(self,value):

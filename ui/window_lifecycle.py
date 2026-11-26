@@ -28,11 +28,14 @@ class WorkspaceWindow(ctk.CTk):
         finally:
             self.quit()
 
-    def reveal_when_ready(self):
+    def reveal_when_ready(self, *, fullscreen=False):
         """Map the workspace without recursively draining layout callbacks.
 
         Tk completes pending layout in its normal event loop. A synchronous
         idle drain can starve the handoff when configure handlers keep resizing.
         """
         self.deiconify()
+        if fullscreen:
+            self.attributes("-fullscreen", True)
+            self.bind("<Escape>", lambda event: self.attributes("-fullscreen", False), add="+")
         self.lift()

@@ -22,6 +22,13 @@ class TermEnrollmentStore:
                 "SELECT 1 FROM users WHERE username=? AND role='superadmin'", (actor,)).fetchone():
             raise PermissionError('Only a superadmin may manage calendar and enrollment records.')
 
+    def _enrollment_staff(self, conn, actor):
+        """Allow staff to enroll students without granting calendar management."""
+        if self.student_session_ref is not None or not conn.execute(
+                "SELECT 1 FROM users WHERE username=? AND role IN ('admin','superadmin')",
+                (actor,)).fetchone():
+            raise PermissionError('Only an admin or superadmin may enroll students.')
+
     def term_date_impact(self, term_id, start_date, end_date):
         start, end = bounds(start_date,end_date)
         with self.connect() as conn:
@@ -218,7 +225,7 @@ class TermEnrollmentStore:
         values.update(student_id=student_id,encoding=blob,photo=photo,registration_pending=False)
         with self.connect() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            self._term_admin(conn,actor)
+            self._enrollment_staff(conn,actor)
             if conn.execute('SELECT 1 FROM students WHERE student_id=?',(student_id,)).fetchone():
                 raise ValueError('Student already registered. Select a published term to confirm enrollment, or edit the existing student.')
             self._check_capture_identity(conn,student_id,candidate)
@@ -239,7 +246,7 @@ class TermEnrollmentStore:
             raise ValueError('Complete the term department, course, year and section.')
         with self.connect() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            self._term_admin(conn,actor)
+            self._enrollment_staff(conn,actor)
             if new_student is not None:
                 if new_student.get('student_id')!=student_id:
                     raise ValueError('Permanent identity does not match enrollment.')

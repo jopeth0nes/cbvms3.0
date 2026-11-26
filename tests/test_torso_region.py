@@ -1,16 +1,32 @@
 """Torso regression cases: close webcam framing, exposed arms, and ownership."""
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import cv2
 import numpy as np
 
 from core.live_state import UNIFORM_NOT_ASSESSED, validate_torso
-from core.person_detector import PersonDetector, MAX_TORSO_SKIN_FRACTION, skin_fraction
+from core.person_detector import (PersonDetector, MAX_TORSO_SKIN_FRACTION, skin_fraction,
+                                  central_torso_skin_fraction)
 from tests.test_live_pipeline import PipelineFixture
 
 
 class TorsoRegionTests(unittest.TestCase):
+    def test_partial_central_hand_is_not_diluted_by_surrounding_shirt(self):
+        crop = np.full((100, 100, 3), 230, np.uint8)
+        crop[35:85, 20:80] = (90, 135, 185)
+        self.assertLess(skin_fraction(crop), MAX_TORSO_SKIN_FRACTION)
+        self.assertGreater(central_torso_skin_fraction(crop), MAX_TORSO_SKIN_FRACTION)
+
+    def test_central_guard_excludes_neckline_and_outer_arms(self):
+        crop = np.full((100, 100, 3), 230, np.uint8)
+        crop[:25] = (90, 135, 185)
+        crop[:, :20] = crop[:, 80:] = (90, 135, 185)
+        self.assertEqual(central_torso_skin_fraction(crop), 0.)
+        for colour in ((138, 151, 156), (146, 150, 160), (127, 139, 147)):
+            self.assertEqual(central_torso_skin_fraction(np.full_like(crop, colour)), 0.)
+
     def setUp(self):
         self.detector = PersonDetector()
         self.frame = np.zeros((720, 1280, 3), np.uint8)
@@ -83,6 +99,23 @@ class TorsoRegionTests(unittest.TestCase):
 
 
 class TorsoAssessmentTests(unittest.TestCase):
+    def test_partial_hand_blocks_classification_and_persistence_even_when_held(self):
+        fx = PipelineFixture()
+        for seq in range(1, 21):
+            task = fx.task(seq)
+            frame = task.frame.copy()
+            frame[100:210, 65:145] = 230
+            frame[139:194, 81:129] = (90, 135, 185)
+            task = replace(task, frame=frame)
+            fx.latest = replace(fx.latest, frame=task.frame)
+            with patch('core.live_pipeline.time.monotonic', side_effect=lambda: fx.now):
+                result = fx.processor.analyze(task)
+            fx.persist(result)
+        self.assertEqual(result.assessments[0].state, UNIFORM_NOT_ASSESSED)
+        fx.trainer.predict_proba.assert_not_called()
+        fx.database.log_violation.assert_not_called()
+        fx.notifier.notify.assert_not_called()
+
     def test_skin_abstention_keeps_visible_crop_but_never_adds_evidence(self):
         fx = PipelineFixture()
         for seq in range(1, 6):

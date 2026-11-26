@@ -1,0 +1,295 @@
+{
+  "protected_hashes_unchanged": true,
+  "protected_before": {
+    "yolov8n-cls.pt": "11fa19f2aea79bc960d680a13f82f22105982b325eb9e17a4a5e1a9f8245980a",
+    "models/uniform_cls.pt": "8fba6e1da0c11c97873b16049b940ce21d5699838cc2040f069d5d5249a15680",
+    "data/uniform_models/active.json": null
+  },
+  "protected_after": {
+    "yolov8n-cls.pt": "11fa19f2aea79bc960d680a13f82f22105982b325eb9e17a4a5e1a9f8245980a",
+    "models/uniform_cls.pt": "8fba6e1da0c11c97873b16049b940ce21d5699838cc2040f069d5d5249a15680",
+    "data/uniform_models/active.json": null
+  },
+  "walking_accuracy": "unverified; labeled campus passages and independent gallery absent",
+  "legacy-usb": {
+    "rates_hz": {
+      "preview": 25.08,
+      "tracking": 7.52,
+      "assessment": 1.8,
+      "redraw": 26.56,
+      "capture": 25.16
+    },
+    "ui": {
+      "fps_text": "Capture 25.1 FPS \u00b7 Requested 30.0 \u00b7 Reported 30.0\nPreview 25.2 FPS \u00b7 Tracking 7.6/s \u00b7 Analysis 1.8/s",
+      "capture_metrics": {
+        "requested_fps": 30.0,
+        "negotiated_fps": 30.00003,
+        "capture_fps": 25.111481795309388,
+        "width": 1280.0,
+        "height": 720.0,
+        "fresh": true
+      }
+    },
+    "errors": [],
+    "workers_stopped": {
+      "camera": true,
+      "tracking": true,
+      "assessment": true
+    },
+    "reader_stopped": true
+  },
+  "adaptive-usb": {
+    "rates_hz": {
+      "preview": 24.4,
+      "tracking": 7.56,
+      "assessment": 1.92,
+      "redraw": 26.04,
+      "capture": 25.36
+    },
+    "ui": {
+      "fps_text": "Capture 25.1 FPS \u00b7 Requested 30.0 \u00b7 Reported 30.0\nPreview 23.2 FPS \u00b7 Tracking 7.4/s \u00b7 Analysis 2.1/s",
+      "capture_metrics": {
+        "requested_fps": 30.0,
+        "negotiated_fps": 30.00003,
+        "capture_fps": 29.290462532591512,
+        "width": 1280.0,
+        "height": 720.0,
+        "fresh": true
+      }
+    },
+    "errors": [],
+    "workers_stopped": {
+      "camera": true,
+      "tracking": true,
+      "assessment": true
+    },
+    "reader_stopped": true
+  },
+  "public_fixture": {
+    "legacy": {
+      "observations": [
+        {
+          "seconds": 0.1511436669388786,
+          "states": [
+            "Identifying"
+          ],
+          "reliable": false,
+          "assessed": false,
+          "reasons": [
+            "Confirming identity across fresh frames"
+          ]
+        },
+        {
+          "seconds": 0.7546348340110853,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.3349074999568984,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.9193590839859098,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.512095749960281,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.1042160840006545,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.6812047499697655,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        }
+      ],
+      "first_identity_seconds": 0.7546348340110853,
+      "first_uniform_seconds": null,
+      "worker_error": "",
+      "uniform_calls": 7
+    },
+    "adaptive": {
+      "observations": [
+        {
+          "seconds": 0.16007020801771432,
+          "states": [
+            "Identifying"
+          ],
+          "reliable": false,
+          "assessed": false,
+          "reasons": [
+            "Confirming identity across fresh frames"
+          ]
+        },
+        {
+          "seconds": 0.5123758330009878,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 0.8634157499764115,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.2097668750211596,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.5636811250587925,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 1.9175124170724303,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.2720917500555515,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.6253225000109524,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 2.956135499989614,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.308102458016947,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.6838598750764504,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        },
+        {
+          "seconds": 3.9276566670741886,
+          "states": [
+            "Uniform not assessed"
+          ],
+          "reliable": true,
+          "assessed": false,
+          "reasons": [
+            "Uniform result is unavailable or inconclusive"
+          ]
+        }
+      ],
+      "first_identity_seconds": 0.5123758330009878,
+      "first_uniform_seconds": null,
+      "worker_error": "",
+      "uniform_calls": 12
+    }
+  }
+}

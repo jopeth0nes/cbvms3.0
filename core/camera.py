@@ -6,6 +6,7 @@ import platform
 import threading
 import time
 import uuid
+from collections import deque
 from dataclasses import dataclass
 
 import cv2
@@ -13,6 +14,8 @@ import numpy as np
 
 # Local USB/AVFoundation exclusivity only. Remote streams never take this lock.
 CAMERA_DEVICE_LOCK = threading.Lock()
+_CAPTURE_RATE_SAMPLES = 30
+_CAPTURE_METRICS_STALE_AFTER = 2.0
 
 
 def usb_camera_label(index: int) -> str:
@@ -72,6 +75,8 @@ class CameraCapture:
         self._frame_time = 0.0
         self._frame_wall_time = None
         self._source_token = uuid.uuid4().hex
+        self._capture_times = deque(maxlen=_CAPTURE_RATE_SAMPLES)
+        self._capture_settings: dict = {}
 
     def _try_open_index(self, index: int) -> cv2.VideoCapture | None:
         for backend in usb_camera_backends():
@@ -148,6 +153,7 @@ class CameraCapture:
             if cap is not None:
                 self._cap = cap
                 self.is_open = True
+                self._cache_capture_settings()
                 self.last_error = None
                 return True
             self.is_open = False
@@ -164,6 +170,7 @@ class CameraCapture:
                 self._cap = cap
                 self.camera_index = index
                 self.is_open = True
+                self._cache_capture_settings()
                 self.last_error = None
                 return True
 
@@ -188,11 +195,13 @@ class CameraCapture:
         return frame
 
     def _remember(self, frame, captured_at=None, wall_time=None):
+        delivered_at = time.monotonic()
         with self._lock:
             self._latest_frame = frame
             self._frame_sequence += 1
             self._frame_time = captured_at or time.monotonic()
             self._frame_wall_time = wall_time or time.time()
+            self._capture_times.append(delivered_at)
             if self._frame_sequence == 1 or self._frame_sequence % 30 == 0:
                 from core.diagnostics import event
                 event("frames_captured", source=str(self._source_token), count=self._frame_sequence)
@@ -226,6 +235,65 @@ class CameraCapture:
             "requested_fps": self._preferred_fps_cap,
         }
 
+    def _cache_capture_settings(self) -> None:
+        """Read backend settings on the capture owner thread after a successful open."""
+        settings = {}
+        try:
+            if self._source_url:
+                settings = self._cap.get_settings()
+            elif self._cap is not None:
+                settings = {
+                    "backend": self._cap.getBackendName(),
+                    "width": self._cap.get(cv2.CAP_PROP_FRAME_WIDTH),
+                    "height": self._cap.get(cv2.CAP_PROP_FRAME_HEIGHT),
+                    "fps": self._cap.get(cv2.CAP_PROP_FPS),
+                }
+        except Exception:
+            # Some camera backends expose incomplete settings even after open.
+            settings = {}
+        with self._lock:
+            self._capture_settings = dict(settings) if isinstance(settings, dict) else {}
+
+    @staticmethod
+    def _positive_number(value):
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not np.isfinite(number) or number <= 0:
+            return None
+        return number
+
+    def get_capture_metrics(self, now=None) -> dict:
+        """Return cached settings and a bounded estimate of delivered frames per second.
+
+        The capture rate uses monotonic delivery timestamps recorded by ``read``;
+        it does not claim the camera sensor's configured or encoded rate. This
+        method is safe for UI callers and never invokes the backend.
+        """
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            settings = dict(self._capture_settings)
+            samples = tuple(self._capture_times)
+        requested = self._positive_number(self._preferred_fps_cap)
+        negotiated = self._positive_number(settings.get("fps"))
+        width = self._positive_number(settings.get("width"))
+        height = self._positive_number(settings.get("height"))
+        fresh = bool(samples and now >= samples[-1] and now - samples[-1] <= _CAPTURE_METRICS_STALE_AFTER)
+        capture_fps = None
+        if fresh and len(samples) >= 2:
+            elapsed = samples[-1] - samples[0]
+            if elapsed > 0:
+                capture_fps = (len(samples) - 1) / elapsed
+        return {
+            "requested_fps": requested,
+            "negotiated_fps": negotiated,
+            "capture_fps": capture_fps,
+            "width": width,
+            "height": height,
+            "fresh": fresh,
+        }
+
     def get_latest_frame(self) -> np.ndarray | None:
         """Return the most recent frame without reading the device again."""
         with self._lock:
@@ -240,6 +308,8 @@ class CameraCapture:
         self.is_open = False
         with self._lock:
             self._latest_frame = None
+            self._capture_times.clear()
+            self._capture_settings = {}
 
 
 class CameraThread(threading.Thread):

@@ -1,0 +1,46 @@
+test_cancel_progress_and_recover_resume (tests.test_uniform_candidate_ui.CandidateUITests.test_cancel_progress_and_recover_resume) ... FAIL
+test_failure_report_and_close_during_operation (tests.test_uniform_candidate_ui.CandidateUITests.test_failure_report_and_close_during_operation) ... ok
+test_missing_training_ready_examples_block_and_show_counts (tests.test_uniform_candidate_ui.CandidateUITests.test_missing_training_ready_examples_block_and_show_counts) ... ok
+test_other_training_blocks_start_and_resume (tests.test_uniform_candidate_ui.CandidateUITests.test_other_training_blocks_start_and_resume) ... ok
+test_recover_selected_older_candidate (tests.test_uniform_candidate_ui.CandidateUITests.test_recover_selected_older_candidate) ... FAIL
+test_start_off_tk_with_resource_ack_and_bounded_config (tests.test_uniform_candidate_ui.CandidateUITests.test_start_off_tk_with_resource_ack_and_bounded_config) ... ok
+test_terminal_status_waits_for_worker_lock_release (tests.test_uniform_candidate_ui.CandidateUITests.test_terminal_status_waits_for_worker_lock_release) ... ok
+
+======================================================================
+FAIL: test_cancel_progress_and_recover_resume (tests.test_uniform_candidate_ui.CandidateUITests.test_cancel_progress_and_recover_resume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/tests/test_uniform_candidate_ui.py", line 35, in tearDown
+    self.assertEqual(self.errors, [])
+AssertionError: Lists differ: [(<class 'TypeError'>, TypeError('startswi[86 chars]c0>)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(<class 'TypeError'>, TypeError('startswith first arg must be str or a tuple of str, not Mock'), <traceback object at 0x12550c3c0>)
+
++ []
+- [(<class 'TypeError'>,
+-   TypeError('startswith first arg must be str or a tuple of str, not Mock'),
+-   <traceback object at 0x12550c3c0>)]
+
+======================================================================
+FAIL: test_recover_selected_older_candidate (tests.test_uniform_candidate_ui.CandidateUITests.test_recover_selected_older_candidate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/tests/test_uniform_candidate_ui.py", line 35, in tearDown
+    self.assertEqual(self.errors, [])
+AssertionError: Lists differ: [(<class 'TypeError'>, TypeError('startswi[86 chars]00>)] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+(<class 'TypeError'>, TypeError('startswith first arg must be str or a tuple of str, not Mock'), <traceback object at 0x129045500>)
+
++ []
+- [(<class 'TypeError'>,
+-   TypeError('startswith first arg must be str or a tuple of str, not Mock'),
+-   <traceback object at 0x129045500>)]
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.830s
+
+FAILED (failures=2)

@@ -1,0 +1,14 @@
+======================================================================
+FAIL: test_person_detection_and_pose_never_overlap_shared_model_calls (tests.test_live_model_safety.LiveModelSafetyTests.test_person_detection_and_pose_never_overlap_shared_model_calls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/tests/test_live_model_safety.py", line 84, in test_person_detection_and_pose_never_overlap_shared_model_calls
+    self.assertEqual(predict.count, 12)
+AssertionError: 6 != 12
+
+----------------------------------------------------------------------
+Ran 189 tests in 1.974s
+
+FAILED (failures=1)
+[PersonDetector] detect error: Body YOLO backend is unavailable
+[LiveMonitor] assessment unavailable: synthetic inference failure

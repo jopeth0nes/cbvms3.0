@@ -1,0 +1,18 @@
+{
+  "capture_fps": 20.167,
+  "native_fps": 20.166666666666668,
+  "settings": {
+    "backend": "AVFOUNDATION",
+    "width": 1280.0,
+    "height": 720.0,
+    "fps": 30.00003,
+    "requested_fps": 60
+  },
+  "native_pts_gap_p50_ms": 49.99999993015081,
+  "native_pts_gap_p95_ms": 50.00000004656613,
+  "external_opencv_index": 0,
+  "ac_throughout": true,
+  "errors": [],
+  "reader_stopped": true,
+  "native_session_stopped": true
+}

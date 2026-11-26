@@ -1,0 +1,19 @@
+{
+  "prior_port_capture_fps": 20.167,
+  "new_port_capture_fps": 20.167,
+  "new_port_native_fps": 20.166666666666668,
+  "mode": {
+    "backend": "AVFOUNDATION",
+    "width": 1280.0,
+    "height": 720.0,
+    "fps": 30.00003,
+    "requested_fps": 60
+  },
+  "no_capture_errors": true,
+  "reader_stopped": true,
+  "native_session_stopped": true,
+  "ac_throughout": true,
+  "external_opencv_index": 0,
+  "excluded_control": "excluded-built-in-index1.json",
+  "conclusion": "No measured improvement from moving the same hub to another USB-C port; hub itself not isolated."
+}

@@ -412,3 +412,90 @@ Use the disposable launcher earlier in this checkpoint with copies of non-sensit
 5. Stop at candidate completion. **Do not activate a production model as part of this smoke.** Activation, if later desired, is a separate explicit action and evaluation workflow.
 
 Next action: review the Stage 4 evidence and uncommitted diff, then perform the short physical-picker check above. No additional feature stage or production activation was started.
+
+## Candidate startup and progress feedback — completed 2026-11-15
+
+Base commit: `7d2acc4` (`training`). Stages 1–4 are preserved in that commit. The candidate feedback changes below remain uncommitted for review. No production activation was performed.
+
+### Confirmed diagnosis and recovery
+
+Normal app paths resolve to `/Users/jopethones/Documents/GitHub/cbvms3.0/data/uniform_stage1` and `/Users/jopethones/Documents/GitHub/cbvms3.0/data/uniform_candidates`. Read-only inspection confirmed **6 Campus Uniform / 38 Organizational Shirt / 7 Wrong Uniform** eligible records and no candidate `*/status.json` files. Process inspection with `ps -axo pid,lstart,command` found no candidate or test worker to recover before the new smoke. The dataset and empty candidate root were checked again after verification and remain unchanged.
+
+The reproduced defect was **loss of the Start rejection message**, not a proven cause of the user's original rejected Start. A native disposable UI fixture injected a Start rejection; the UI first displayed `reproduced startup rejection You can retry.`, then a refresh replaced it with `Idle • epoch 0/0 — No candidate job exists.` The temporary reproduction script was `/private/tmp/reproduce_candidate_feedback.py`; the regression is now `test_rejected_start_error_survives_poll_and_reopen`. **The original rejection reason remains unknown because no job or log was created.** Do not infer that the five-photo requirement or the 6/38/7 counts caused it.
+
+### Implementation
+
+- `ui/uniform_candidate_panel.py`: immediately acknowledges Start with animation, blocks repeated clicks, binds the returned run ID, shows stages and batch/epoch/checkpoint progress separately, device, elapsed worker-attempt time and last update. Rejected-action errors survive polling and closing/reopening Training within the app session until dismissed or explicitly superseded. Terminal results have persistent banners with job ID, elapsed time, details/log actions and explicit dismissal. No repeated polling alerts. Existing BackgroundTask queues keep reads and operations off Tk; callbacks and animation stop on destruction.
+- `core/uniform_candidate.py`: exposes worker progress fields and safe legacy defaults; reports stale information after 30 seconds without declaring failure from time alone. Lock evidence governs interruption; reaped children that exit without persisting a terminal result become Failed for nonzero exit or Interrupted for zero exit. Terminal-banner dismissals persist outside the immutable bundle in `.ui-feedback/<run_id>.json`. Details/log reads are bounded to the last 64 KiB and run through a background task.
+- `core/uniform_candidate_worker.py`: atomic, throttled (0.5 s) status publication, immediate first completed batch, loading/training/validating/saving stages, actual device/fallback, elapsed time and timestamp. Partial batches never advance the resumable checkpoint epoch. Completed/100% is persisted only after candidate weights, metrics, limitations and bundle checksums are saved; early stopping still completes correctly.
+- Tests changed/added: `tests/test_uniform_candidate_ui.py`, `tests/test_uniform_candidate_progress.py`, `tests/test_uniform_candidate_feedback.py`, `tests/test_uniform_candidate_real_ui.py`. Evidence is under `output/candidate-feedback/`. This checkpoint is also changed.
+
+### Exact verification and results
+
+Recovered and reused, matching implementation:
+
+```sh
+.venv/bin/python -m unittest tests.test_uniform_candidate_ui -v
+```
+
+**11 native tests passed**, `output/candidate-feedback/ui-final.log`. The initial 7-test attempt had two fixture failures because mocked Resume returned a Mock instead of a run ID; the fixture was corrected to return the input ID. `ui-initial.log` is retained. One subsequently added test was run alone:
+
+```sh
+.venv/bin/python -m unittest tests.test_uniform_candidate_ui.CandidateUITests.test_stage_animation_and_persistent_failure_results -v
+```
+
+**1 passed**, `ui-stages.log`: animation for preparing/loading/validating/saving, persistent failure/interruption/cancellation banners, stopped timers. Total native candidate UI regression coverage: **12 passing tests**.
+
+The completed delegated worker assignment reported these exact passing checks against unchanged final worker code (reused, not rerun):
+
+```sh
+.venv/bin/python -m unittest tests.test_uniform_candidate_progress -v
+.venv/bin/python -m unittest tests.test_uniform_candidate.CandidateFreezeTests.test_cancel_crash_resume_restores_best_rng_and_early_stopping tests.test_uniform_candidate.CandidateFreezeTests.test_worker_checkpoint_sidecar_and_pointer_are_consistent -v
+```
+
+**3 progress tests + 2 existing worker/checkpoint tests passed.** Includes throttling/first batch, failed-worker state, legacy elapsed values, crash/cancel/resume RNG and early stopping, and simulated accelerator probe failure with CPU fallback. This is delegated test evidence; no separate raw worker log was recovered.
+
+```sh
+.venv/bin/python -m unittest tests.test_uniform_candidate_feedback.CandidateFeedbackTests -v
+```
+
+**4 passed**, `service.log`: preparation/launch errors survive polling; actual short child processes exiting 0 or 7 never imply Completed; legacy terminal status and persisted dismissal leave bundle status unchanged; bounded log reads; stale progress remains Running while the lock is held and becomes Interrupted only when it is free.
+
+```sh
+.venv/bin/python -m unittest tests.test_uniform_candidate.CandidateFreezeTests.test_start_hands_lock_to_child_and_reaps_without_a_real_worker tests.test_uniform_candidate.CandidateFreezeTests.test_cancel_during_prepare_writes_only_flag_and_finishes tests.test_uniform_candidate.CandidateFreezeTests.test_real_child_inherited_flock_blocks_competitor_and_releases_on_exit -v
+```
+
+**3 passed**, `launch-lock.log`: launch/reaping, cancellation during freeze, real separate-process lock handoff/contention/release.
+
+```sh
+CBVMS_RUN_REAL_TRAINING_SMOKE=1 .venv/bin/python -m unittest tests.test_uniform_candidate_real_ui.CandidateRealUITests -v
+```
+
+**1 passed in 18.121 seconds**, `real-ui.log`. This used the normal workspace Training button, acknowledgment, Start, Cancel and Resume controls with a disposable automatically processed **6/38/7** dataset, actual local YOLOv8n classifier, CPU, batch 2, one thread, one epoch, normal `min_per_class=5` and `synthetic_smoke=false`.
+
+Run **`de7607bb26fd47b28af0fb273a5b6d1b`** showed Starting immediately, created exactly one job despite another button invocation, and followed its returned ID. Actual UI observations captured Preparing photos, Loading model, first-epoch Training batches while checkpoint epoch remained zero, Cancelled and Completed. Cancellation preserved checkpoint zero; reopening and Resume used the same frozen job. The active job was closed/reopened again; its final persisted status was **Completed, epoch 1/1, CPU**, with `candidate.pt` and `metrics.json` present. Banner appeared once, survived polling, and remained dismissed after reopening. No Tk callback errors occurred; poll/task timers stopped. No active-model action was invoked. Protected base/model/registry hashes matched before and after.
+
+`real-ui/` retains status, frozen config, training log, metrics, checkpoint pointer, limitations and observed UI status snapshots including cancellation/final status and protected hashes. Full temporary dataset/model bundles were removed. The run was nondeployable and had no independent evaluation groups; this verifies workflow, not model accuracy. Torso boxes were deterministic test detections through the real crop/quality/catalog pipeline, without photo approval.
+
+The first real-UI attempt (`real-ui-initial.log`) exposed an asynchronous **test-helper** error: after closing a window the helper accepted its stale reference before the replacement opened. The helper now waits for a live replacement and completed opening. That module invocation also unintentionally discovered its imported test classes: the existing integrated import-to-real-candidate test and all six minimum tests **passed**. Test imports were changed to module imports to avoid repeating those tests. Their valid results are reused: normal Upload/Folder/ZIP controls, duplicate decisions, cancellation, retry, category conflict, navigation, persisted counters, four blocked/five eligible, duplicate copies excluded and frozen resume minimum. No further import suite was needed.
+
+```sh
+.venv/bin/python -m py_compile core/uniform_candidate.py core/uniform_candidate_worker.py ui/uniform_candidate_panel.py tests/test_uniform_candidate_feedback.py tests/test_uniform_candidate_real_ui.py
+git diff --check
+```
+
+Both passed. `output/candidate-feedback/source-sha256.json` records the verified source fingerprints.
+
+### Platform coverage, limits and next action
+
+Actual verification: native **macOS 26.5 / arm64**, Tk/CustomTkinter, PyTorch **2.2.2**, Ultralytics **8.3.27**, real CPU subprocess and optimizer. No dependency blocked completion. Accelerator fallback was **simulated**, not physical MPS/CUDA execution. Physical Windows and accelerator runs remain unverified. Native file-picker selections in retained import tests were supplied by the test harness. No OS notification integration was added; in-app banners work independently. Very short validation/saving stages can occur between UI polls; forced worker stage writes and UI rendering were separately checked. Elapsed time describes the current worker attempt, restarting on Resume; original job start and worker start remain in details.
+
+No known failing acceptance check remains on this Mac. Next action is review of the local diff and this short manual check; do not repeat unrelated suites or activate a model automatically.
+
+### MacBook manual confirmation
+
+1. Open Training → **Train Model with Training-Ready Photos**. Confirm eligible counts. Five unique ready photos in **each** category are required; exact sources count once. The acceleration checkbox is optional; the resource acknowledgment enables Start.
+2. For an explicitly desired small candidate run, choose **1 epoch / batch 2 / CPU threads 1**, leave acceleration off, select the acknowledgment, then click Start once. Expect **Starting training…** immediately, followed by Preparing photos/Loading model animation and Training batch/epoch/device/elapsed/last-update information. Note the job ID.
+3. Close/reopen Training while it runs. Confirm the same ID. To exercise recovery, click Cancel, wait for Cancelled, reopen, acknowledge and click Resume; its frozen configuration is reused.
+4. Expect **Completed** only with saved artifacts. The result stays visible until **Dismiss result / error**; after dismissal, refresh/reopen must not show it again. Use **View details** and **Open training log** for failures or stale progress. A rejected Start must keep its actual reason visible even if no job exists; capture that reason if the original issue recurs.
+5. Stop at candidate completion. Production activation is a separate explicit action and evaluation decision.

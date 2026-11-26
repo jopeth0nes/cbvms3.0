@@ -1,0 +1,8 @@
+test_start_hands_lock_to_child_and_reaps_without_a_real_worker (tests.test_uniform_candidate.CandidateFreezeTests.test_start_hands_lock_to_child_and_reaps_without_a_real_worker) ... ok
+test_cancel_during_prepare_writes_only_flag_and_finishes (tests.test_uniform_candidate.CandidateFreezeTests.test_cancel_during_prepare_writes_only_flag_and_finishes) ... ok
+test_real_child_inherited_flock_blocks_competitor_and_releases_on_exit (tests.test_uniform_candidate.CandidateFreezeTests.test_real_child_inherited_flock_blocks_competitor_and_releases_on_exit) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.491s
+
+OK

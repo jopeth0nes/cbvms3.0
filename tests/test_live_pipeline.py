@@ -11,7 +11,7 @@ import numpy as np
 
 from core.camera import CameraSample
 from core.live_pipeline import LiveProcessor, LiveWorker, MonitorResult, MonitorTask, MotionProjection
-from core.live_state import (FrameContext, CHECKING_UNIFORM,
+from core.live_state import (FrameContext, CHECKING_UNIFORM, LiveState, LiveConfig,
                              SUSPECTED_VIOLATION, UNIFORM_COMPLIANT, UNIFORM_NOT_ASSESSED)
 
 
@@ -25,7 +25,7 @@ def detection(sid="S-1", x=80, *, embedding=0, **changes):
 
 
 class PipelineFixture:
-    def __init__(self):
+    def __init__(self, *, uniform_grace_seconds=0):
         self.now = 100.
         self.latest = None
         self.cancelled = threading.Event()
@@ -53,7 +53,10 @@ class PipelineFixture:
         self.notifier = MagicMock()
         self.processor = LiveProcessor(self.database, self.recognizer, self.detector,
                                        self.trainer, self.matcher, self.notifier,
-                                       latest_sample=lambda: self.latest)
+                                       latest_sample=lambda: self.latest,
+                                       state=LiveState(LiveConfig(uniform_grace_seconds=uniform_grace_seconds)))
+        # Isolate routing/persistence tests from elapsed-time confirmation. The
+        # default production grace is exercised in test_uniform_confirmation.
 
     def task(self, seq, *, generation=1, cancelled=None, **changes):
         self.now = 100. + seq * .25

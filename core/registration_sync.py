@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import threading
 import urllib.request
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from contextlib import closing
 
@@ -44,6 +45,44 @@ def send(config, payload):
     return status
 
 
+def _commit_lifecycle_registration(database, student_pk, account_id, operation):
+    """Advance the registration cursor and verify its operation atomically."""
+    with closing(sqlite3.connect(database.db_path, timeout=database.timeout)) as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        receipt = conn.execute('SELECT state FROM student_archive_operations WHERE operation_id=?',
+                               (operation['operation_id'],)).fetchone()
+        if receipt is None:
+            conn.rollback()
+            return False
+        cursor = conn.execute('''SELECT lifecycle_version FROM website_registrations
+            WHERE student_pk=? AND account_id=? AND status='registered' ''',
+            (student_pk, account_id)).fetchone()
+        if cursor is None:
+            conn.rollback()
+            return False
+        if receipt[0] == 'verified':
+            conn.rollback()
+            return cursor[0] >= operation['lifecycle_version']
+        if receipt[0] not in ('pending', 'failed'):
+            conn.rollback()
+            return False
+        changed = conn.execute('''UPDATE website_registrations SET lifecycle_version=?,checked_at=CURRENT_TIMESTAMP
+            WHERE student_pk=? AND account_id=? AND status='registered'
+            AND lifecycle_version IN (?,?)''', (operation['lifecycle_version'], student_pk, account_id,
+            operation['expected_version'], operation['lifecycle_version'])).rowcount
+        if changed != 1:
+            conn.rollback()
+            return False
+        now = datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
+        acknowledged = conn.execute('''UPDATE student_archive_operations SET state='verified',error=NULL,updated_at=?
+            WHERE operation_id=? AND state IN ('pending','failed')''', (now, operation['operation_id'])).rowcount
+        if acknowledged != 1:
+            conn.rollback()
+            return False
+        conn.commit()
+        return True
+
+
 def run_once(database):
     config = load_config()
     if config is None or database.student_session_ref is not None:
@@ -59,10 +98,62 @@ def run_once(database):
             a.credential_version,a.must_change_password,a.first_login_completed_at,a.is_disabled
             FROM students s JOIN student_accounts a ON a.student_id=s.student_id
             LEFT JOIN website_registrations w ON w.student_pk=s.id AND w.account_id=a.id
-            WHERE (w.student_pk IS NULL AND s.is_archived=0 AND a.is_disabled=0)
-            OR (w.status='registered' AND w.lifecycle_version<>s.archive_version)
+            WHERE w.student_pk IS NULL
             ORDER BY s.id LIMIT 20''').fetchall()
     results = {}
+
+    # Drain versioned local lifecycle intents in order. Replays at the already
+    # advanced cursor recover a lost local acknowledgement after remote success.
+    blocked_students = set()
+    for queued in database.list_pending_lifecycle_operations(limit=500):
+        if queued['student_id'] in blocked_students:
+            continue
+        operation = database.get_lifecycle_operation_for_provider(queued['operation_id'])
+        if not operation:
+            blocked_students.add(queued['student_id'])
+            continue
+        with closing(sqlite3.connect(database.db_path, timeout=database.timeout)) as conn:
+            conn.row_factory = sqlite3.Row
+            row = conn.execute('''SELECT s.*,a.id AS account_id,a.username,a.password_hash,
+                    a.credential_version,a.must_change_password,a.first_login_completed_at,a.is_disabled,
+                    w.status AS registration_status,w.lifecycle_version AS registered_lifecycle_version
+                FROM students s JOIN student_accounts a ON a.student_id=s.student_id
+                JOIN website_registrations w ON w.student_pk=s.id AND w.account_id=a.id
+                WHERE s.student_id=?''', (operation['student_id'],)).fetchone()
+        if (not row or row['registration_status'] != 'registered'
+                or operation['account_id'] != row['account_id']
+                or operation['account_username'] != row['username']
+                or operation['lifecycle_version'] != operation['expected_version'] + 1
+                or operation['operation_type'] not in ('recycle', 'restore')):
+            blocked_students.add(queued['student_id'])
+            continue
+        cursor = row['registered_lifecycle_version']
+        if cursor not in (operation['expected_version'], operation['lifecycle_version']):
+            blocked_students.add(queued['student_id'])
+            continue
+        # For queued operations the live row may already reflect a later
+        # transition; each authenticated operation carries its own intent.
+        payload = dict(profile={k: row[k] or '' for k in FIELDS}, username=row['username'],
+            password_hash=row['password_hash'], credential_version=row['credential_version'],
+            must_change_password=bool(row['must_change_password'] or not row['first_login_completed_at']),
+            source_id=config['source_id'], lifecycle_version=operation['lifecycle_version'],
+            active=bool(operation['operation_type'] == 'restore' and not row['is_disabled']))
+        try:
+            status = send(config, payload)
+        except Exception:
+            logging.getLogger(__name__).warning('One website lifecycle update is pending; continuing other students')
+            results[row['id']] = 'pending'
+            blocked_students.add(queued['student_id'])
+            continue
+        if status != 'registered':
+            results[row['id']] = status
+            blocked_students.add(queued['student_id'])
+            continue
+        if not _commit_lifecycle_registration(database, row['id'], row['account_id'], operation):
+            blocked_students.add(queued['student_id'])
+            continue
+        results[row['id']] = 'registered'
+
     for row in rows:
         payload = dict(profile={k: row[k] or '' for k in FIELDS}, username=row['username'],
             password_hash=row['password_hash'], credential_version=row['credential_version'],
@@ -77,7 +168,6 @@ def run_once(database):
         with closing(sqlite3.connect(database.db_path, timeout=database.timeout)) as conn:
             conn.execute('PRAGMA foreign_keys=ON')
             with conn:
-                # A deleted/replaced account must not receive an old acknowledgement.
                 conn.execute('''INSERT INTO website_registrations(student_pk,account_id,status,lifecycle_version)
                     SELECT s.id,a.id,?,? FROM students s JOIN student_accounts a ON a.student_id=s.student_id
                     WHERE s.id=? AND a.id=?
@@ -92,6 +182,12 @@ def run_once(database):
 
 _lock = threading.Lock()
 _running = set()
+
+
+def _publish_records_if_enabled(database, config):
+    if config and config.get('record_sync', True) is not False:
+        from core.registration_records import run_once as publish_records
+        publish_records(database, config)
 
 
 def email_note(database, student_id):
@@ -135,10 +231,8 @@ def start(database):
         while True:
             try:
                 run_once(database)
-                from core.registration_records import run_once as publish_records
                 config = load_config()
-                if config:
-                    publish_records(database, config)
+                _publish_records_if_enabled(database, config)
             except Exception:
                 logging.getLogger(__name__).warning('Website registration pending; will retry automatically')
             threading.Event().wait(5)

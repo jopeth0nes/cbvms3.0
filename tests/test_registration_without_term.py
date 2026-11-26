@@ -69,9 +69,13 @@ class RegistrationWithoutTermTests(unittest.TestCase):
         self.assertEqual(self.db.get_student_by_student_id('S1')['encoding'], original)
         self.assertIsNotNone(self.db.verify_student_account('S1', 'synthetic-temporary'))
 
-    def test_rejects_staff_and_student_sessions(self):
+    def test_admin_can_register_without_a_term(self):
+        self.register(actor='admin')
+        self.assertTrue(self.db.student_id_exists('S1'))
+
+    def test_rejects_unknown_actors_and_student_sessions(self):
         with self.assertRaises(PermissionError):
-            self.register(actor='admin')
+            self.register(actor='unknown')
         self.db.insert_student_account('OTHER', 'synthetic-student', 'synthetic-other')
         with self.db.connect() as conn:
             conn.execute("UPDATE student_accounts SET must_change_password=0,first_login_completed_at=CURRENT_TIMESTAMP")

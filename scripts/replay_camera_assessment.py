@@ -299,7 +299,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--video", required=True, type=Path)
     parser.add_argument("--annotations", required=True, type=Path)
-    parser.add_argument("--mode", required=True, choices=("baseline", "candidate"))
+    parser.add_argument("--mode", required=True, choices=("baseline", "adaptive", "candidate"))
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--evaluation-db", type=Path,
                         help="authorized disposable SQLite evaluation gallery; original is never opened for writes")
@@ -516,9 +516,9 @@ def main():
             # Use the operational dispatch method itself, so the control cannot
             # drift into a simplified reimplementation of its offer policy.
             from ui.dashboard import CBVMSDashboard
-            def baseline_offer(task):
+            def baseline_offer(task, **kwargs):
                 nonlocal selected_count, assessment_calls
-                accepted = worker.offer(task)
+                accepted = worker.offer(task, **kwargs)
                 if accepted:
                     with selected_guard:
                         selected_count += 1
@@ -528,6 +528,11 @@ def main():
                 _readiness=SimpleNamespace(ready=lambda _: True), _monitor_generation=1,
                 _camera_generation=0, _monitor_offer_time=-1e9,
                 _live_worker=SimpleNamespace(offer=baseline_offer))
+            if args.mode == 'adaptive':
+                from core.assessment_schedule import AssessmentSchedule
+                baseline_owner._assessment_schedule = AssessmentSchedule()
+                worker.on_result = baseline_owner._assessment_schedule.completed
+                worker.on_idle = lambda: baseline_owner._assessment_schedule.dispatch(baseline_owner._live_worker)
             index = 0
             replay_cancelled = threading.Event()
             next_frame_at = time.monotonic()

@@ -1,0 +1,12 @@
+{
+  "core/assessment_schedule.py": "54974993c82e498d7d79eeec8ea711efa24749da98a3d171be5efa95d6c0b664",
+  "core/camera.py": "1034b1314cf8b05e0aaca2f2ca06a19be4909b21f0756ded459ca893b4413afd",
+  "core/live_pipeline.py": "94c04e028b348e82ee0a60336c9043c3768f3d3c732eb7ee893e6ecf9e36a4c7",
+  "ui/dashboard.py": "2ddcf61a4b499aa7c1b50f6e39dd95fdbf52e9f3015d88a88e15d2914fd31df1",
+  "scripts/benchmark_camera_runtime.py": "db94c774324271c6f90037ae265705386a8d60a2be9224346bb5ef6949d2222a",
+  "scripts/replay_camera_assessment.py": "9bbac2bf2739b820eb9f749d7547f2400d637ea2c521edb3c6341bb97a26dd38",
+  "tests/test_assessment_schedule.py": "57e7899936f8131c3da0a6e872e4b5e299d092d68bcb91e10d2940b3c17d398d",
+  "tests/test_camera_fps.py": "8cc8a17fd821edd48f2edc5fdd7c8a9a8c640a8f79bf05ddfa6274a9e77301ce",
+  "tests/test_assessment_real_pipeline.py": "d4edf61faf9b72a5ad79cbbdcac083f5c62d66f67890c556bf99b3944ba82fa2",
+  "tests/test_live_model_safety.py": "36d4b6c441f3735821c40588fee7ed3317053f579982e7f52cfb27afb369fbde"
+}

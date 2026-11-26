@@ -55,7 +55,9 @@ class TermEnrollmentTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.db.save_academic_term(actor='staff',semester_code='summer',school_year='x',start_date='2027-05-01',end_date='2027-05-31')
         with self.assertRaises(PermissionError):
-            self.db.confirm_term_enrollment('S1',self.first,self.academics,self.captures(),('S1',),actor='staff')
+            self.db.confirm_term_enrollment('S1',self.first,self.academics,self.captures(),('S1',),actor='unknown')
+        self.db.confirm_term_enrollment('S1',self.first,self.academics,self.captures(),('S1',),actor='staff')
+        self.assertTrue(self.db.enrollment_context('S1')['eligible'])
 
     def test_upcoming_enrollment_keeps_current_and_identity(self):
         self.enroll()

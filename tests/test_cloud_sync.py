@@ -129,6 +129,61 @@ class ProtocolTests(CloudSyncTests):
         with self.db.connect() as conn:
             conn.execute("INSERT INTO campus_sync_identity (singleton,source_id,writer_id) VALUES (1,'source','writer')")
 
+    def test_supporting_evidence_survives_repeated_publication(self):
+        from core.cloud_sync import sync_once
+        import hashlib
+        self.register()
+        vid = self.db.log_violation('S1', 'S1', 'wrong_uniform')
+        name, _, blob = picture_evidence()
+        action = self.action('appeals', {'violation_id': vid,
+            'reason': 'Please review this original detection picture.',
+            'filename': name, 'file': base64.b64encode(blob).decode()})
+        self.assertEqual(apply_action(self.db, action)['status'], 'applied')
+        cloud = FakeCloud()
+        publications = []
+        original = cloud.call
+        def capture(path, data=None):
+            if path == 'publish': publications.append(data)
+            return original(path, data)
+        cloud.call = capture
+        for _ in range(2): self.assertEqual(sync_once(self.db, cloud), 2)
+        digest = hashlib.sha256(blob).hexdigest()
+        for publication in publications:
+            own = next(s for s in publication['students'] if s['id'] == 'S1')
+            other = next(s for s in publication['students'] if s['id'] == 'S2')
+            evidence = own['snapshot']['appeals'][0]['supporting_evidence'][0]
+            self.assertEqual(evidence['sha256'], digest)
+            self.assertEqual(evidence['storage_key'], f'original-v2/S1/{vid}/{digest}')
+            self.assertEqual(other['snapshot']['appeals'], [])
+        self.assertEqual(cloud.writes.count('evidence'), 2)
+
+    def test_tampered_or_foreign_supporting_evidence_stops_publication(self):
+        from core.cloud_sync import sync_once
+        self.register()
+        vid = self.db.log_violation('S1', 'S1', 'wrong_uniform')
+        name, _, blob = picture_evidence()
+        self.assertEqual(apply_action(self.db, self.action('appeals', {
+            'violation_id': vid, 'reason': 'Please review this original detection picture.',
+            'filename': name, 'file': base64.b64encode(blob).decode()}))['status'], 'applied')
+        for column, value in [('file_sha256', '0'*64), ('student_id', 'S2')]:
+            with self.db.connect() as conn:
+                conn.execute('UPDATE evidence_files SET file_sha256=NULL,student_id=\'S1\'')
+                conn.execute(f'UPDATE evidence_files SET {column}=?', (value,))
+            cloud = FakeCloud()
+            with self.assertRaises(ValueError): sync_once(self.db, cloud)
+            self.assertNotIn('publish', cloud.writes)
+
+    def test_original_evidence_digest_mismatch_stops_publication(self):
+        from core.cloud_sync import sync_once
+        self.register()
+        _, _, blob = picture_evidence()
+        vid = self.db.log_violation('S1', 'S1', 'wrong_uniform', snapshot_jpeg=blob)
+        with self.db.connect() as conn:
+            conn.execute('UPDATE violations SET snapshot_sha256=? WHERE id=?', ('0'*64, vid))
+        cloud = FakeCloud()
+        with self.assertRaises(ValueError): sync_once(self.db, cloud)
+        self.assertNotIn('publish', cloud.writes)
+
     def test_replay_with_changed_payload_is_not_acknowledged(self):
         action = self.action('reports', {'title': 'Test', 'description': 'Details', 'category': 'Other'})
         apply_action(self.db, action)

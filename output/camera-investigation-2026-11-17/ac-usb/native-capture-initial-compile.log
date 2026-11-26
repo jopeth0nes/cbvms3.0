@@ -1,0 +1,15 @@
+/private/tmp/cbvms-native-usb-rate.swift:27:26: error: 'inputPriority' is unavailable in macOS
+25 | let session = AVCaptureSession()
+26 | session.beginConfiguration()
+27 | session.sessionPreset = .inputPriority
+   |                          `- error: 'inputPriority' is unavailable in macOS
+28 | let input = try AVCaptureDeviceInput(device: device)
+29 | guard session.canAddInput(input) else { fatalError("Cannot add camera input") }
+
+/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSessionPreset.h:161:41: note: 'inputPriority' has been explicitly marked unavailable here
+159 |     By calling -setSessionPreset:, clients can easily configure an AVCaptureSession to produce a desired quality of service level. The session configures its inputs and outputs optimally to produce the QoS level indicated. Clients who need to ensure a particular input format is chosen can use AVCaptureDevice's -setActiveFormat: method. When a client sets the active format on a device, the associated session's -sessionPreset property automatically changes to AVCaptureSessionPresetInputPriority. This change indicates that the input format selected by the client now dictates the quality of service level provided at the outputs. When a client sets the session preset to anything other than AVCaptureSessionPresetInputPriority, the session resumes responsibility for configuring inputs and outputs, and is free to change its inputs' activeFormat as needed.
+160 |  */
+161 | AVF_EXPORT AVCaptureSessionPreset const AVCaptureSessionPresetInputPriority API_AVAILABLE(ios(7.0), macCatalyst(14.0), tvos(17.0)) API_UNAVAILABLE(macos, visionos) API_UNAVAILABLE(watchos);
+    |                                         `- note: 'inputPriority' has been explicitly marked unavailable here
+162 | 
+163 | NS_ASSUME_NONNULL_END

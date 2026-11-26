@@ -1,0 +1,163 @@
+{
+  "configuration": {
+    "mode": "capture",
+    "source": "usb",
+    "render_ref": null,
+    "fps": 60,
+    "camera_index": 1,
+    "assessment_gap_ms": 500,
+    "width": 1280,
+    "height": 720,
+    "seconds": 12.0,
+    "warmup": 3.0,
+    "busy": false,
+    "output": "output/camera-investigation-2026-11-17/alternate-port/capture60.json"
+  },
+  "settings": {
+    "backend": "AVFOUNDATION",
+    "width": 1280.0,
+    "height": 720.0,
+    "fps": 15.0,
+    "requested_fps": 60
+  },
+  "measured_seconds": 12.0,
+  "accuracy_evaluated": false,
+  "empty_gallery": true,
+  "sensor_latency_measured": false,
+  "business_writes": 0,
+  "frames_saved": 0,
+  "contention": "idle",
+  "sync_counts": {
+    "accepted": 0,
+    "batches": 0
+  },
+  "errors": [],
+  "rates": {
+    "capture": {
+      "count": 359,
+      "hz": 29.917,
+      "ten_second_hz": {
+        "p1": 29.9,
+        "p50": 29.9,
+        "p95": 29.9,
+        "p99": 29.9
+      },
+      "first_30s_hz": 29.916666666666668,
+      "last_30s_hz": 29.916666666666668,
+      "gap_ms": {
+        "p1": 28.605,
+        "p50": 33.204,
+        "p95": 36.835,
+        "p99": 38.48
+      }
+    }
+  },
+  "costs_ms": {},
+  "resources": [
+    {
+      "t": 0.0,
+      "rss_mb": 251.97,
+      "cpu_percent": 91.4
+    },
+    {
+      "t": 1.001,
+      "rss_mb": 251.97,
+      "cpu_percent": 18.4
+    },
+    {
+      "t": 2.001,
+      "rss_mb": 251.97,
+      "cpu_percent": 21.3
+    },
+    {
+      "t": 3.002,
+      "rss_mb": 251.91,
+      "cpu_percent": 18.1
+    },
+    {
+      "t": 4.003,
+      "rss_mb": 250.58,
+      "cpu_percent": 22.3
+    },
+    {
+      "t": 5.003,
+      "rss_mb": 250.58,
+      "cpu_percent": 22.4
+    },
+    {
+      "t": 6.004,
+      "rss_mb": 250.61,
+      "cpu_percent": 16.9
+    },
+    {
+      "t": 7.004,
+      "rss_mb": 250.61,
+      "cpu_percent": 20.2
+    },
+    {
+      "t": 8.004,
+      "rss_mb": 250.61,
+      "cpu_percent": 19.5
+    },
+    {
+      "t": 9.004,
+      "rss_mb": 250.61,
+      "cpu_percent": 20.2
+    },
+    {
+      "t": 10.005,
+      "rss_mb": 250.62,
+      "cpu_percent": 20.0
+    },
+    {
+      "t": 11.005,
+      "rss_mb": 250.64,
+      "cpu_percent": 15.9
+    }
+  ],
+  "recent_timings": {},
+  "observation_traces": {
+    "rows": [],
+    "dropped": 0,
+    "clock": "monotonic seconds; spans may overlap, do not sum"
+  },
+  "measurement_start_monotonic": 828129.682722041,
+  "power_before": {
+    "custom": "Battery Power:\n Sleep On Power Button 1\n lowpowermode         0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         0\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n lowpowermode         0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         0\n womp                 1\n networkoversleep     0\n sleep                0\n tcpkeepalive         1\n disksleep            10\n",
+    "batt": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22151267)\t46%; charging; 2:20 remaining present: true\n"
+  },
+  "power_after": {
+    "custom": "Battery Power:\n Sleep On Power Button 1\n lowpowermode         0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         0\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n lowpowermode         0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         0\n womp                 1\n networkoversleep     0\n sleep                0\n tcpkeepalive         1\n disksleep            10\n",
+    "batt": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22151267)\t47%; charging; 2:24 remaining present: true\n"
+  },
+  "workers_stopped": {},
+  "opened_sources": [
+    {
+      "kind": "usb",
+      "settings": {
+        "backend": "AVFOUNDATION",
+        "width": 1280.0,
+        "height": 720.0,
+        "fps": 15.0,
+        "requested_fps": 60
+      }
+    }
+  ],
+  "reader_stopped": true,
+  "models": {},
+  "cost_sample_counts": {},
+  "source_sha256_at_start": {
+    "core/camera.py": "c04baec8892ffcc83fff5b4422eb829ee2183c16afb84baa3db0c5ad1745327d",
+    "core/live_pipeline.py": "e4f938a7962ad1740eec3392ad45eebe39afda596b48ca1d67312992e7a55a6e",
+    "core/assessment_candidates.py": "264d8bb40b40734a006f6a56e5458504ae55e8601ae92448d5b354f0ce4be5ea",
+    "core/person_detector.py": "1ba6cf8c60da0bbd85fe8c9fb68f4083f0dc654b2c45ae5894e4e0b769a22b69",
+    "core/recognizer.py": "3f2d41d9ac48f5e7076e7a60f374ed68f70044b7a6f6ab8059c6a3b94f3b86fc",
+    "ui/dashboard.py": "626b7a7d043ecafade5d19250e8222b7ff8c757bb4406679828e8a6fb4807c6f",
+    "core/performance.py": "354b6ee32a098882694adef52a77f3b744770f3817b82cfdebdaaf4d495a44e9",
+    "core/trainer.py": "920bf2aae36f7815b5071bfe51214aed2c6f9c0e8776e3afc61b31a9a37f8eda",
+    "ui/camera_feed.py": "0ba6f02cdff4a7d6e6a60b6d3bc6a40852610d03767bd788d5962c65ae963dc7",
+    "scripts/benchmark_camera_runtime.py": "ae5bc04b44a2829953f46ba0a65b8179c7ccf74a8b7ddb99580a6379ea251338"
+  },
+  "timestamp_semantics": "Capture timestamps follow backend read/decode. Preview measures unique Tk image submissions, not compositor presentation or sensor-to-screen latency. OpenCV exposes no sensor sequence/PTS here; no hashes are used to discard static scenes.",
+  "source_dropped_before_decode": null
+}

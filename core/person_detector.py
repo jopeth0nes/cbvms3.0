@@ -64,6 +64,19 @@ def skin_fraction(crop_bgr: np.ndarray) -> float:
     return float(int(skin.sum())) / float(n_body)
 
 
+def central_torso_skin_fraction(crop_bgr: np.ndarray) -> float:
+    """Check the shirt interior so surrounding fabric cannot dilute a hand.
+
+    Exclude the top quarter (neckline) and outer fifths (bare arms). This uses
+    the existing colour heuristic, not a semantic hand/occlusion detector.
+    A positive result warrants abstention, never a clothing violation.
+    """
+    if crop_bgr is None or crop_bgr.size == 0:
+        return 0.0
+    height, width = crop_bgr.shape[:2]
+    return skin_fraction(crop_bgr[height // 4:, width // 5:width - width // 5])
+
+
 def clamp_top_below_chin(
     box: list[int] | None,
     chin_y: int | float,

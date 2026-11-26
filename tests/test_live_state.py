@@ -77,7 +77,9 @@ class BodyOwnershipTests(unittest.TestCase):
 
 class LiveStateTests(unittest.TestCase):
     def settled(self, rows=None, config=None):
-        state = LiveState(config)
+        # These ownership tests isolate frame confirmation. Production grace and
+        # interrupted/recovered sequences are covered in test_uniform_confirmation.
+        state = LiveState(config or LiveConfig(uniform_grace_seconds=0))
         rows = [row()] if rows is None else rows
         for frame_id in range(1, 5):
             result = update(state, frame_id, rows)
@@ -143,7 +145,7 @@ class LiveStateTests(unittest.TestCase):
         self.assertEqual(second.state, CHECKING_UNIFORM)
 
     def test_uniform_needs_repeated_fresh_frames_and_supporting_snapshot(self):
-        state = LiveState()
+        state = LiveState(LiveConfig(uniform_grace_seconds=0))
         results = []
         for frame in range(1, 5):
             results.append(update(state, frame, [row(uniform="wrong_uniform")])[0])
@@ -203,7 +205,7 @@ class LiveStateTests(unittest.TestCase):
         self.assertFalse(current.accepted_categories)
 
     def test_evidence_expires_even_with_continuous_identity(self):
-        config = LiveConfig(evidence_ttl=.8, evidence_window=5)
+        config = LiveConfig(evidence_ttl=.8, evidence_window=5, uniform_grace_seconds=0)
         state, old = self.settled([row(uniform="wrong_uniform")], config)
         self.assertTrue(old[0].accepted_categories)
         # Keep identity but provide abstentions until older uniform evidence expires.

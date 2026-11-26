@@ -14,7 +14,7 @@ import tempfile
 from contextlib import contextmanager, closing
 from pathlib import Path
 from urllib.request import Request, build_opener, HTTPRedirectHandler
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from core.appeal_evidence import validate_evidence
 from core.discipline import parse_db_datetime, utc_now, format_db_datetime
@@ -65,7 +65,7 @@ def student_snapshot(database, row):
     profile = {key: dashboard.get('_student', {}).get(key, row.get(key)) for key in PROFILE_FIELDS}
     violations = database.get_visible_violations_for_student(sid, include_snapshot=False)
     result = {'id': sid, 'email': row['email'], 'name': row['name'],
-        'active': not bool(row.get('registration_pending')),
+        'active': not any(bool(row.get(k)) for k in ('registration_pending', 'is_archived', 'is_disabled')),
         'snapshot': {'schema_version': 3, 'academic_terms': database.get_academic_terms(),
             'term_history': database.term_history(sid), 'enrollment_status': database.enrollment_context(sid)['status'],
             'suspension_history': database.get_suspension_history(sid), 'profile': profile, 'term': dashboard.get('_current_term'),
@@ -76,6 +76,43 @@ def student_snapshot(database, row):
             'preferences': database.get_portal_preferences(sid)}}
     result['snapshot'] = public(result['snapshot'])
     return result
+
+
+def publish_supporting_evidence(database, student_id, snapshot, client, generation):
+    """Keep owned appeal attachments in private object storage on every publication."""
+    cases = {v['id'] for v in snapshot['violations']}
+    count = 0
+    for appeal in snapshot['appeals']:
+        if appeal['violation_id'] not in cases:
+            raise ValueError('Appeal case is absent from the owned snapshot')
+        with database.connect() as conn:
+            rows = [dict(r) for r in conn.execute('''SELECT e.*,a.student_id AS appeal_owner,
+                v.student_id AS case_owner FROM evidence_files e
+                JOIN appeals a ON a.id=e.appeal_id JOIN violations v ON v.id=a.violation_id
+                WHERE e.appeal_id=? ORDER BY e.id''', (appeal['id'],))]
+        metadata = []
+        for evidence in rows:
+            if any(evidence[k] != student_id for k in ('student_id', 'appeal_owner', 'case_owner')):
+                raise ValueError('Supporting evidence ownership mismatch')
+            blob = evidence['file_data']
+            digest = hashlib.sha256(blob or b'').hexdigest()
+            stored = evidence.get('file_sha256')
+            if not blob or (stored and stored != digest):
+                raise ValueError('Supporting evidence checksum mismatch')
+            verified = client.call('evidence', {'student_id': student_id,
+                'violation_id': appeal['violation_id'], 'generation': generation,
+                'sha256': digest, 'file': base64.b64encode(blob).decode()})
+            if verified.get('sha256') != digest:
+                raise ValueError('Supporting evidence upload not verified')
+            encoded_sid = quote(student_id, safe="!~*'()-._")
+            key = f"original-v2/{encoded_sid}/{appeal['violation_id']}/{digest}"
+            metadata.append({'id': evidence['id'], 'filename': evidence['filename'],
+                'sha256': digest, 'storage_key': key,
+                'checksum_origin': 'stored' if stored else 'computed'})
+            count += 1
+        if metadata:
+            appeal['supporting_evidence'] = metadata
+    return count
 
 
 def apply_action(database, action, *, expected_owner=None):
@@ -274,6 +311,15 @@ def _sync_once(database, client, state_path=None):
         source = identity(conn)
     if not source or source['protocol'] != 2:
         raise ValueError('Sync paused: register the authoritative campus source first.')
+    # A fresh dataset may use the existing owned-registration channel for
+    # authenticated recycle/restore. Converge access before publishing records;
+    # only an explicitly matching source/origin may participate.
+    from core.registration_sync import load_config as registration_config, run_once as register
+    registration = registration_config()
+    if (registration and registration.get('record_sync') is False
+            and registration['source_id'] == source['source_id']
+            and registration['origin'] == getattr(client, 'origin', None)):
+        register(database)
     remote = client.call('audit')
     if remote['protocol'] != 2 or remote['source_id'] != source['source_id'] or remote['writer_id'] != source['writer_id']:
         raise ValueError('Sync paused: source or protocol mismatch.')
@@ -336,7 +382,9 @@ def _sync_once(database, client, state_path=None):
     students = []
     with frozen_database(database) as snapshot:
         with snapshot.connect() as conn:
-            rows = [dict(r) for r in conn.execute('SELECT student_id,name,email,registration_pending FROM students')]
+            rows = [dict(r) for r in conn.execute('''SELECT s.student_id,s.name,s.email,
+                s.registration_pending,s.is_archived,a.is_disabled FROM students s
+                LEFT JOIN student_accounts a ON a.student_id=s.student_id''')]
         for row in rows:
             row['email'] = hashlib.sha256(row['student_id'].encode()).hexdigest() + '@cbvms.invalid'
             data = student_snapshot(snapshot, row)
@@ -355,6 +403,8 @@ def _sync_once(database, client, state_path=None):
                     if not blob:
                         raise ValueError('Original evidence unavailable; publication paused.')
                     digest = hashlib.sha256(blob).hexdigest()
+                    if evidence.get('snapshot_sha256') and evidence['snapshot_sha256'] != digest:
+                        raise ValueError('Original evidence checksum mismatch')
                     verified = client.call('evidence', {'student_id': row['student_id'], 'violation_id': violation['id'],
                         'generation': source['generation'], 'sha256': digest, 'file': base64.b64encode(blob).decode()})
                     if verified.get('sha256') != digest:
@@ -362,6 +412,8 @@ def _sync_once(database, client, state_path=None):
                     violation['evidence_sha256'] = digest
                     evidence_count += 1
                     write_status(database.db_path, evidence_verified=evidence_count)
+            evidence_count += publish_supporting_evidence(snapshot, row['student_id'],
+                data['snapshot'], client, source['generation'])
             students.append(data)
     run_id = str(uuid.uuid4())
     with database.connect() as conn:

@@ -110,29 +110,32 @@ class AttendanceUITests(unittest.TestCase):
         self.assertEqual(panel.total,0)
         self.assertEqual(panel.applied[1]['student_id'],'missing')
 
-    def test_both_staff_roles_records_share_queries_without_discipline_processing(self):
+    def test_attendance_hidden_for_both_staff_roles(self):
         self.panel.destroy()
-        for role in ('admin','superadmin'):
-            panel=RecordsPanel(self.root,database=self.db,username=role)
-            panel.grid(row=0,column=0,sticky='nsew')
-            with patch.object(self.db,'process_expired_deadlines') as discipline:
+        for role in ('admin', 'superadmin'):
+            with self.subTest(role=role):
+                panel = RecordsPanel(self.root, database=self.db, username=role)
+                self.assertNotIn('attendance', panel._tab_btns)
+                self.assertFalse(hasattr(panel, '_attendance_frame'))
                 panel._switch_tab('attendance')
-                panel._attendance_frame.clear_filters()
-                self.until(lambda:not panel._attendance_frame.task.busy)
-                discipline.assert_not_called()
-            self.assertEqual(panel._attendance_frame.total,1)
-            panel._attendance_frame.cooldown.set('120');panel._attendance_frame.save_cooldown()
-            self.until(lambda:not panel._attendance_frame.settings_task.busy)
-            self.assertEqual(self.db.get_attendance_cooldown(),120)
-            panel.destroy()
-            # Exercise the actual dashboard navigation permission gate for each staff role.
-            shell=dashboard();shell._is_superadmin=role=='superadmin'
-            shell._views={'live':MagicMock(),'attendance':MagicMock()}
-            shell._attendance_panel=MagicMock();shell._nav_buttons={};shell._center_title=MagicMock()
-            shell._view_host=MagicMock();shell._fade_transition=lambda callback:callback()
-            CBVMSDashboard._on_nav_select(shell,'attendance')
-            shell._attendance_panel.refresh.assert_called_once()
-            self.assertEqual(shell._active_nav,'attendance')
+                self.assertEqual(panel._tab_var.get(), 'violations')
+                panel.destroy()
+                shell = dashboard()
+                shell._is_superadmin = role == 'superadmin'
+                shell._views = {'live': MagicMock(), 'attendance': MagicMock()}
+                shell._attendance_panel = MagicMock()
+                CBVMSDashboard._on_nav_select(shell, 'attendance')
+                shell._attendance_panel.refresh.assert_not_called()
+                self.assertEqual(shell._active_nav, 'live')
+                shell._on_nav_select = MagicMock()
+                CBVMSDashboard._open_session_activity(shell, 'attendance', 1, {})
+                shell._on_nav_select.assert_not_called()
+                unknown = AttendancePanel(self.root, database=self.db, username=role, unknown=True)
+                unknown._known_view()
+                self.assertEqual(unknown.view.get(), 'Unknown / Unrecognized')
+                self.assertFalse(any(isinstance(w, ctk.CTkButton) and w.cget('text') == 'Attendance views'
+                                     for w in unknown.compact.winfo_children()))
+                unknown.destroy()
 
 
 if __name__=='__main__':unittest.main()

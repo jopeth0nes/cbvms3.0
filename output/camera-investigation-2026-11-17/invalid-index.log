@@ -1,0 +1,10 @@
+usage: benchmark_camera_runtime.py [-h] --mode {capture,preview,yolo,full}
+                                   [--source {usb,front-gate,synthetic}]
+                                   [--render-ref RENDER_REF]
+                                   [--fps {20,30,60}]
+                                   [--camera-index CAMERA_INDEX]
+                                   [--assessment-gap-ms {250,500}]
+                                   [--width WIDTH] [--height HEIGHT]
+                                   [--seconds SECONDS] [--warmup WARMUP]
+                                   [--busy] --output OUTPUT
+benchmark_camera_runtime.py: error: camera-index must be nonnegative

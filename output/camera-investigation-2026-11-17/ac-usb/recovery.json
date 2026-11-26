@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "core/camera.py": {
+      "sha256": "c04baec8892ffcc83fff5b4422eb829ee2183c16afb84baa3db0c5ad1745327d",
+      "unchanged_since_prior_check": true
+    },
+    "core/live_pipeline.py": {
+      "sha256": "e4f938a7962ad1740eec3392ad45eebe39afda596b48ca1d67312992e7a55a6e",
+      "unchanged_since_prior_check": true
+    },
+    "core/live_state.py": {
+      "sha256": "76a2fad7848f66bffd52c631e663f70705d7ce092144fd5f0d848345dc9ab898",
+      "unchanged_since_prior_check": true
+    },
+    "core/recognizer.py": {
+      "sha256": "3f2d41d9ac48f5e7076e7a60f374ed68f70044b7a6f6ab8059c6a3b94f3b86fc",
+      "unchanged_since_prior_check": true
+    },
+    "ui/dashboard.py": {
+      "sha256": "626b7a7d043ecafade5d19250e8222b7ff8c757bb4406679828e8a6fb4807c6f",
+      "unchanged_since_prior_check": true
+    },
+    "scripts/benchmark_camera_runtime.py": {
+      "sha256": "ae5bc04b44a2829953f46ba0a65b8179c7ccf74a8b7ddb99580a6379ea251338",
+      "unchanged_since_prior_check": true
+    }
+  },
+  "protected_before": {
+    "yolov8n-cls.pt": "11fa19f2aea79bc960d680a13f82f22105982b325eb9e17a4a5e1a9f8245980a",
+    "models/uniform_cls.pt": "8fba6e1da0c11c97873b16049b940ce21d5699838cc2040f069d5d5249a15680",
+    "data/uniform_models/active.json": null
+  }
+}

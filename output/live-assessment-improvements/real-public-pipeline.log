@@ -1,0 +1,8 @@
+test_public_still_identity_torso_uniform_and_adaptive_startup (tests.test_assessment_real_pipeline.RealAssessmentPipelineTests.test_public_still_identity_torso_uniform_and_adaptive_startup) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.851s
+
+OK
+Applied providers: ['CPUExecutionProvider'], with options: {'CPUExecutionProvider': {}}
+Applied providers: ['CPUExecutionProvider'], with options: {'CPUExecutionProvider': {}}

@@ -1,6 +1,6 @@
 """Database & Record Management panel for CBVMS admin dashboard.
 
-Five tabs, including daily Attendance Reports:
+Four tabs:
   1. Violation Reports  — searchable list of all logged violations
   2. Appeals Management — review, approve / reject student appeals + evidence viewer
   3. Evidence Files     — browse all uploaded evidence files
@@ -25,7 +25,6 @@ from core.reports import (VIOLATION_HEADERS, violation_values, write_csv,
                           report_html, open_print_preview)
 from core.appeal_categories import category_display
 from ui.background_task import BackgroundTask
-from ui.attendance_panel import AttendancePanel
 from ui.components import (
     COLOR_ACCENT, COLOR_ACCENT_HOVER, COLOR_BG, COLOR_BORDER,
     COLOR_DANGER, COLOR_SAFE, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_MUTED,
@@ -106,7 +105,6 @@ class RecordsPanel(ctk.CTkFrame):
         tab_row.grid(row=1, column=0, sticky="ew", padx=PADDING, pady=(10, 0))
         self._tab_btns: dict[str, ctk.CTkButton] = {}
         tabs = [
-            ("attendance", "Attendance"),
             ("violations", "Violations"),
             ("appeals",    "Appeals"),
             ("evidence",   "Evidence Files"),
@@ -134,7 +132,6 @@ class RecordsPanel(ctk.CTkFrame):
 
         self._configure_tree_style()
         self._build_violations_tab()
-        self._attendance_frame = AttendancePanel(self._content, database=self.database, username=self.username)
         self._build_appeals_tab()
         self._build_evidence_tab()
         self._build_history_tab()
@@ -143,21 +140,21 @@ class RecordsPanel(ctk.CTkFrame):
     # ------------------------------------------------------------------ tab switch
 
     def _switch_tab(self, key: str) -> None:
+        if key == "attendance":
+            return
         if key == "appeals" and self.on_open_appeals:
             self.on_open_appeals()
             return
-        self._attendance_frame._clear_preview()
         top=self.winfo_toplevel()
         if hasattr(top,"_sightings_layout"):
-            top._sightings_layout(key == "attendance" and self._attendance_frame.view.get() == "Unknown / Unrecognized")
+            top._sightings_layout(False)
         self._tab_var.set(key)
         for k, btn in self._tab_btns.items():
             btn.configure(fg_color=COLOR_ACCENT if k == key else COLOR_SURFACE)
-        for frame in (self._attendance_frame, self._viol_frame, self._appeals_frame,
+        for frame in (self._viol_frame, self._appeals_frame,
                       self._evidence_frame, self._history_frame):
             frame.grid_remove()
         {
-            "attendance": self._attendance_frame,
             "violations": self._viol_frame,
             "appeals":    self._appeals_frame,
             "evidence":   self._evidence_frame,
@@ -683,16 +680,11 @@ class RecordsPanel(ctk.CTkFrame):
         if self._tab_var.get() == 'history':
             self._load_history()
             return
-        if self._tab_var.get() == "attendance":
-            self._attendance_frame.refresh()
-            return
         self.database.process_expired_deadlines()
         self._image_refs.clear()
         tab = self._tab_var.get()
         if tab == "violations":
             self._load_violations()
-        elif tab == "attendance":
-            self._attendance_frame.refresh()
         elif tab == "evidence":
             self._load_evidence()
         elif tab == "history":

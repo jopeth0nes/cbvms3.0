@@ -1,0 +1,38 @@
+test_cpu_feedback_cancel_resume_reopen (tests.test_uniform_candidate_real_ui.CandidateRealUITests.test_cpu_feedback_cancel_resume_reopen) ... ERROR
+test_import_to_candidate (tests.test_training_import_integrated_ui.IntegratedImportUITests.test_import_to_candidate) ... ok
+test_five_each_freezes_and_launches_normal_worker (tests.test_training_import_minimum.TrainingImportMinimumTests.test_five_each_freezes_and_launches_normal_worker) ... ok
+test_four_in_any_category_blocks_launch_even_with_exact_copies (tests.test_training_import_minimum.TrainingImportMinimumTests.test_four_in_any_category_blocks_launch_even_with_exact_copies) ... ok
+test_holdout_uses_configured_training_minimum (tests.test_training_import_minimum.TrainingImportMinimumTests.test_holdout_uses_configured_training_minimum) ... ok
+test_pending_failed_quarantined_do_not_satisfy_fifth_photo (tests.test_training_import_minimum.TrainingImportMinimumTests.test_pending_failed_quarantined_do_not_satisfy_fifth_photo) ... ok
+test_resume_preserves_explicit_ten_and_frozen_bundle (tests.test_training_import_minimum.TrainingImportMinimumTests.test_resume_preserves_explicit_ten_and_frozen_bundle) ... ok
+test_six_thirty_eight_seven_passes_snapshot_summary_and_freeze (tests.test_training_import_minimum.TrainingImportMinimumTests.test_six_thirty_eight_seven_passes_snapshot_summary_and_freeze) ... ok
+
+======================================================================
+ERROR: test_cpu_feedback_cancel_resume_reopen (tests.test_uniform_candidate_real_ui.CandidateRealUITests.test_cpu_feedback_cancel_resume_reopen)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/tests/test_uniform_candidate_real_ui.py", line 74, in test_cpu_feedback_cancel_resume_reopen
+    window.ack.toggle()
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/.venv/lib/python3.12/site-packages/customtkinter/windows/widgets/ctk_checkbox.py", line 412, in toggle
+    self._draw()
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/.venv/lib/python3.12/site-packages/customtkinter/windows/widgets/ctk_checkbox.py", line 179, in _draw
+    requires_recoloring_1 = self._draw_engine.draw_rounded_rect_with_border(self._apply_widget_scaling(self._checkbox_width),
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/.venv/lib/python3.12/site-packages/customtkinter/windows/widgets/core_rendering/draw_engine.py", line 126, in draw_rounded_rect_with_border
+    return self.__draw_rounded_rect_with_border_polygon_shapes(width, height, corner_radius, border_width, inner_corner_radius)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/jopethones/Documents/GitHub/cbvms3.0/.venv/lib/python3.12/site-packages/customtkinter/windows/widgets/core_rendering/draw_engine.py", line 137, in __draw_rounded_rect_with_border_polygon_shapes
+    if not self._canvas.find_withtag("border_parts"):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.13_2/Frameworks/Python.framework/Versions/3.12/lib/python3.12/tkinter/__init__.py", line 2953, in find_withtag
+    return self.find('withtag', tagOrId)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.13_2/Frameworks/Python.framework/Versions/3.12/lib/python3.12/tkinter/__init__.py", line 2920, in find
+    self.tk.call((self._w, 'find') + args)) or ()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_tkinter.TclError: invalid command name ".!uniformworkspace2.!candidatetrainingwindow.!ctkframe.!canvas.!scrollableframe.!ctkcheckbox2.!ctkcanvas2"
+
+----------------------------------------------------------------------
+Ran 8 tests in 42.552s
+
+FAILED (errors=1)

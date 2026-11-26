@@ -1,0 +1,6 @@
+test_cpu_feedback_cancel_resume_reopen (tests.test_uniform_candidate_real_ui.CandidateRealUITests.test_cpu_feedback_cancel_resume_reopen) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 18.121s
+
+OK
